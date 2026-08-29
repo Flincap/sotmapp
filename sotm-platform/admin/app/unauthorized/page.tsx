@@ -25,9 +25,12 @@ export default function UnauthorizedPage() {
 
         <div className="flex flex-col space-y-3 pt-4">
           <Button asChild variant="outline" className="w-full">
-            <Link href="/" className="flex items-center justify-center gap-2">
+            <Link
+              href="/auth/login"
+              className="flex items-center justify-center gap-2"
+            >
               <ArrowLeft className="w-4 h-4" />
-              Return to Messages
+              Return to Login
             </Link>
           </Button>
         </div>

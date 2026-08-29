@@ -1,18 +1,20 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { SeriesController } from './series.controller';
+import { Test, TestingModule } from "@nestjs/testing";
+import { SeriesController } from "./series.controller";
+import { SeriesService } from "./series.service";
 
-describe('SeriesController', () => {
+describe("SeriesController", () => {
   let controller: SeriesController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SeriesController],
+      providers: [{ provide: SeriesService, useValue: {} }],
     }).compile();
 
     controller = module.get<SeriesController>(SeriesController);
   });
 
-  it('should be defined', () => {
+  it("should be defined", () => {
     expect(controller).toBeDefined();
   });
 });

@@ -17,16 +17,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { X, RefreshCw } from "lucide-react"; // For the remove button on selected categories and refresh button
+import { X } from "lucide-react"; // For the remove button on selected categories
 
 type Speaker = {
-  _id: string;
+  id: string;
   name: string;
   messageCount: number;
 };
 
 type Series = {
-  _id: string;
+  id: string;
   title: string;
   messageCount: number;
 };
@@ -74,7 +74,7 @@ export function CreateMessageForm() {
   const [showNewSeriesInput, setShowNewSeriesInput] = useState(false);
 
   const [specialMeetings, setSpecialMeetings] = useState<
-    { _id: string; name: string }[]
+    { id: string; name: string }[]
   >([]);
   const [isLoadingSpecialMeetings, setIsLoadingSpecialMeetings] =
     useState(true);
@@ -83,8 +83,8 @@ export function CreateMessageForm() {
   const [showNewSpecialMeetingInput, setShowNewSpecialMeetingInput] =
     useState(false);
 
-  const [categories, setCategories] = useState<{ _id: string; name: string }[]>(
-    []
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>(
+    [],
   );
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -95,15 +95,12 @@ export function CreateMessageForm() {
         setIsLoadingSpeakers(true);
         const access_token = localStorage.getItem("access_token");
 
-        const response = await axios.get(
-          `${API_URL}/speakers`,
-          {
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
+        const response = await axios.get(`${API_URL}/speakers`, {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
+        });
         setSpeakers(response.data);
       } catch (error) {
         console.error("Error fetching speakers:", error);
@@ -122,15 +119,12 @@ export function CreateMessageForm() {
         setIsLoadingSeriesList(true);
         const access_token = localStorage.getItem("access_token");
 
-        const response = await axios.get(
-          `${API_URL}/series`,
-          {
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
+        const response = await axios.get(`${API_URL}/series`, {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
+        });
         setSeriesList(response.data);
       } catch (error) {
         console.error("Error fetching series:", error);
@@ -151,15 +145,12 @@ export function CreateMessageForm() {
         setIsLoadingSpecialMeetings(true);
         const access_token = localStorage.getItem("access_token");
 
-        const response = await axios.get(
-          `${API_URL}/special-meetings`,
-          {
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
+        const response = await axios.get(`${API_URL}/special-meetings`, {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
+        });
         setSpecialMeetings(response.data);
       } catch (error) {
         console.error("Error fetching special meetings:", error);
@@ -180,15 +171,12 @@ export function CreateMessageForm() {
         setIsLoadingCategories(true);
         const access_token = localStorage.getItem("access_token");
 
-        const response = await axios.get(
-          `${API_URL}/categories`,
-          {
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
+        const response = await axios.get(`${API_URL}/categories`, {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
+        });
         setCategories(response.data);
       } catch (error) {
         console.error("Error fetching categories:", error);
@@ -247,7 +235,7 @@ export function CreateMessageForm() {
 
   const removeCategory = (categoryToRemove: string) => {
     const newSelectedCategories = selectedCategories.filter(
-      (category) => category !== categoryToRemove
+      (category) => category !== categoryToRemove,
     );
     setSelectedCategories(newSelectedCategories);
     setValue("category", newSelectedCategories.join(", "));
@@ -276,7 +264,7 @@ export function CreateMessageForm() {
       formData.append("isSeries", JSON.stringify(Boolean(data.isSeries)));
       formData.append(
         "specialMeeting",
-        JSON.stringify(Boolean(data.specialMeeting))
+        JSON.stringify(Boolean(data.specialMeeting)),
       );
 
       if (data.isSeries && data.seriesTitle) {
@@ -307,16 +295,12 @@ export function CreateMessageForm() {
         .filter((cat) => cat.length > 0);
       formData.append("category", JSON.stringify(categories));
 
-      const response = await axios.post(
-        `${API_URL}/messages`,
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "multipart/form-data",
-          },
-        }
-      );
+      const response = await axios.post(`${API_URL}/messages`, formData, {
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "multipart/form-data",
+        },
+      });
 
       if (response.status === 201 || response.status === 200) {
         reset();
@@ -332,44 +316,6 @@ export function CreateMessageForm() {
       }
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  // Add this function to refresh categories
-  const refreshCategories = async () => {
-    try {
-      setIsLoadingCategories(true);
-      const access_token = localStorage.getItem("access_token");
-
-      // Call the sync endpoint
-      await axios.post(
-        `${API_URL}/categories/sync`,
-        {},
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
-      // Fetch the updated categories
-      const response = await axios.get(
-        `${API_URL}/categories`,
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-      setCategories(response.data);
-      toast.success("Categories refreshed successfully");
-    } catch (error) {
-      console.error("Error refreshing categories:", error);
-      toast.error("Failed to refresh categories");
-    } finally {
-      setIsLoadingCategories(false);
     }
   };
 
@@ -420,7 +366,7 @@ export function CreateMessageForm() {
                     <SelectGroup>
                       <SelectLabel>Speakers</SelectLabel>
                       {speakers.map((speaker) => (
-                        <SelectItem key={speaker._id} value={speaker.name}>
+                        <SelectItem key={speaker.id} value={speaker.name}>
                           {speaker.name}
                         </SelectItem>
                       ))}
@@ -484,28 +430,11 @@ export function CreateMessageForm() {
         </div>
 
         <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-              Categories
-            </label>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={refreshCategories}
-              disabled={isLoadingCategories}
-              className="text-xs flex items-center gap-1"
-            >
-              <RefreshCw
-                size={12}
-                className={isLoadingCategories ? "animate-spin" : ""}
-              />
-              {isLoadingCategories ? "Refreshing..." : "Sync Categories"}
-            </Button>
-          </div>
+          <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+            Categories
+          </label>
           <p className="text-xs text-muted-foreground italic">
-            Select up to 3 categories. Use &quot;Sync Categories&quot; to update
-            the list if you&apos;ve recently added new categories.
+            Select up to 3 categories.
           </p>
 
           {isLoadingCategories ? (
@@ -548,7 +477,7 @@ export function CreateMessageForm() {
                     <SelectLabel>Categories</SelectLabel>
                     {categories.map((category) => (
                       <SelectItem
-                        key={category._id}
+                        key={category.id}
                         value={category.name}
                         disabled={selectedCategories.includes(category.name)}
                       >
@@ -661,7 +590,7 @@ export function CreateMessageForm() {
                     <SelectGroup>
                       <SelectLabel>Series</SelectLabel>
                       {seriesList.map((series) => (
-                        <SelectItem key={series._id} value={series.title}>
+                        <SelectItem key={series.id} value={series.title}>
                           {series.title}
                         </SelectItem>
                       ))}
@@ -744,7 +673,7 @@ export function CreateMessageForm() {
                     <SelectGroup>
                       <SelectLabel>Special Meetings</SelectLabel>
                       {specialMeetings.map((meeting) => (
-                        <SelectItem key={meeting._id} value={meeting.name}>
+                        <SelectItem key={meeting.id} value={meeting.name}>
                           {meeting.name}
                         </SelectItem>
                       ))}

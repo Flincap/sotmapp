@@ -1,92 +1,46 @@
-import {
-  BadRequestException,
-  Injectable,
-  OnModuleInit,
-} from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { Speaker } from '../schemas/speaker.schema';
-import { Message } from '../schemas/message.schema';
+import { BadRequestException, Injectable } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
 
 @Injectable()
-export class SpeakersService implements OnModuleInit {
-  constructor(
-    @InjectModel(Speaker.name) private speakerModel: Model<Speaker>,
-    @InjectModel(Message.name) private messageModel: Model<Message>,
-  ) {}
+export class SpeakersService {
+  constructor(private prisma: PrismaService) {}
 
-  async onModuleInit() {
-    await this.syncSpeakersCollection();
-  }
-
-  async syncSpeakersCollection() {
-    const speakerCounts = await this.messageModel.aggregate([
-      {
-        $group: {
-          _id: '$speaker',
-          count: { $sum: 1 },
-        },
-      },
-    ]);
-
-    const operations = speakerCounts.map((count) => ({
-      updateOne: {
-        filter: { name: count._id },
-        update: { $set: { messageCount: count.count } },
-        upsert: true,
-      },
+  async findAll() {
+    const speakers = await this.prisma.speaker.findMany({
+      orderBy: { name: "asc" },
+      include: { _count: { select: { messages: true } } },
+    });
+    return speakers.map(({ _count, ...speaker }) => ({
+      ...speaker,
+      messageCount: _count.messages,
     }));
-
-    if (operations.length > 0) {
-      await this.speakerModel.bulkWrite(operations);
-    }
-
-    const activeSpeakers = speakerCounts.map((count) => count._id);
-    await this.speakerModel.deleteMany({
-      name: { $nin: activeSpeakers },
-      manual: { $ne: true },
-    });
   }
 
-  async findAll(): Promise<Speaker[]> {
-    return this.speakerModel.find().sort({ name: 1 }).exec();
-  }
-
-  async create(name: string): Promise<Speaker> {
+  async create(name: string) {
     const trimmed = name.trim();
-    if (!trimmed) throw new BadRequestException('Speaker name is required');
-    const existing = await this.speakerModel
-      .findOne({ name: trimmed })
-      .collation({ locale: 'en', strength: 2 })
-      .exec();
+    if (!trimmed) throw new BadRequestException("Speaker name is required");
+
+    const existing = await this.prisma.speaker.findFirst({
+      where: { name: { equals: trimmed, mode: "insensitive" } },
+    });
     if (existing) {
-      throw new BadRequestException('A speaker with this name already exists');
+      throw new BadRequestException("A speaker with this name already exists");
     }
-    return this.speakerModel.create({
-      name: trimmed,
-      messageCount: 0,
-      manual: true,
+
+    return this.prisma.speaker.create({
+      data: { name: trimmed, manual: true },
     });
   }
 
-  async incrementMessageCount(speakerName: string): Promise<void> {
-    await this.speakerModel.findOneAndUpdate(
-      { name: speakerName },
-      { $inc: { messageCount: 1 } },
-      { new: true, upsert: true }, // Added upsert: true to create if doesn't exist
-    );
-  }
-
-  async decrementMessageCount(speakerName: string): Promise<void> {
-    await this.speakerModel.findOneAndUpdate(
-      { name: speakerName },
-      { $inc: { messageCount: -1 } },
-      { new: true },
-    );
-
-    await this.speakerModel.deleteOne({
-      name: speakerName,
-      messageCount: { $lte: 0 },
+  /** Resolves a speaker name (from a message DTO) to its id, creating the
+   *  speaker row on first use. Used by MessagesService so callers never deal
+   *  with speaker ids directly. */
+  async findOrCreateByName(name: string): Promise<string> {
+    const speaker = await this.prisma.speaker.upsert({
+      where: { name },
+      update: {},
+      create: { name },
     });
+    return speaker.id;
   }
 }

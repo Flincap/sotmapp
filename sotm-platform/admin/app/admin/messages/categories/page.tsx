@@ -4,12 +4,11 @@ import { API_URL } from "@/lib/api";
 import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { format } from "date-fns";
-import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 type Category = {
-  _id: string;
+  id: string;
   name: string;
   messageCount: number;
   updatedAt: string;
@@ -18,26 +17,24 @@ type Category = {
 export default function CategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const access_token = localStorage.getItem("access_token");
 
   const fetchCategories = useCallback(async () => {
     setIsLoading(true);
 
     try {
-      const response = await axios.get(
-        `${API_URL}/categories`,
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      const response = await axios.get(`${API_URL}/categories`, {
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
+        },
+      });
       setCategories(response.data);
     } catch (error) {
       if (axios.isAxiosError(error) && error.response) {
-        toast.error(error.response.data.message || "Failed to fetch categories");
+        toast.error(
+          error.response.data.message || "Failed to fetch categories",
+        );
       } else {
         toast.error("Failed to fetch categories");
       }
@@ -47,35 +44,6 @@ export default function CategoriesPage() {
     }
   }, [access_token]);
 
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    try {
-      await axios.post(
-        `${API_URL}/categories/sync`,
-        {},
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-      await fetchCategories();
-      toast.success("Categories list refreshed successfully");
-    } catch (error) {
-      if (axios.isAxiosError(error) && error.response) {
-        toast.error(
-          error.response.data.message || "Failed to refresh categories"
-        );
-      } else {
-        toast.error("Failed to refresh categories");
-      }
-      console.error("Error refreshing categories:", error);
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
-
   useEffect(() => {
     if (!access_token) {
       console.error("No auth token found");
@@ -83,7 +51,6 @@ export default function CategoriesPage() {
     }
     fetchCategories();
   }, [access_token, fetchCategories]);
-
 
   const [newName, setNewName] = useState("");
   const [isAdding, setIsAdding] = useState(false);
@@ -102,7 +69,7 @@ export default function CategoriesPage() {
             Authorization: `Bearer ${access_token}`,
             "Content-Type": "application/json",
           },
-        }
+        },
       );
       setNewName("");
       await fetchCategories();
@@ -120,24 +87,11 @@ export default function CategoriesPage() {
 
   return (
     <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h2 className="text-xl font-bold">Categories</h2>
-          <p className="text-muted-foreground">
-            View all categories and their message counts
-          </p>
-        </div>
-        <Button
-          onClick={handleRefresh}
-          disabled={isRefreshing}
-          className="flex items-center gap-2"
-        >
-          <RefreshCw
-            size={16}
-            className={`${isRefreshing ? "animate-spin" : ""}`}
-          />
-          {isRefreshing ? "Refreshing..." : "Refresh Categories"}
-        </Button>
+      <div className="mb-6">
+        <h2 className="text-xl font-bold">Categories</h2>
+        <p className="text-muted-foreground">
+          View all categories and their message counts
+        </p>
       </div>
 
       <form
@@ -186,7 +140,7 @@ export default function CategoriesPage() {
             ) : (
               categories.map((category) => (
                 <tr
-                  key={category._id}
+                  key={category.id}
                   className="border-b text-sm transition-colors hover:bg-muted/50"
                 >
                   <td className="p-2">{category.name}</td>

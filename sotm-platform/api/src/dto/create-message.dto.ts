@@ -9,9 +9,8 @@ import {
   IsUrl,
   MaxLength,
   ValidateIf,
-  ValidateNested,
-} from 'class-validator';
-import { Transform, Type } from 'class-transformer';
+} from "class-validator";
+import { Transform } from "class-transformer";
 
 export class CreateMessageDto {
   @IsString()
@@ -22,11 +21,11 @@ export class CreateMessageDto {
   @IsNotEmpty()
   speaker: string;
 
-  @Transform(({ value }) => new Date(value))
+  @Transform(({ value }: { value: string }) => new Date(value))
   @IsDate()
   date: Date;
 
-  @Transform(({ value }) => JSON.parse(value))
+  @Transform(({ value }: { value: string }) => JSON.parse(value) as string[])
   @IsArray()
   @IsString({ each: true })
   category: string[];
@@ -42,28 +41,28 @@ export class CreateMessageDto {
   @IsOptional() // Since it's set by the controller after upload
   imageUrl: string;
 
-  @Transform(({ value }) => JSON.parse(value))
+  @Transform(({ value }: { value: string }) => JSON.parse(value) as boolean)
   @IsBoolean()
   isSeries: boolean;
 
-  @ValidateIf((o) => o.isSeries === true)
+  @ValidateIf((o: CreateMessageDto) => o.isSeries === true)
   @IsString()
   seriesTitle: string;
 
-  @Transform(({ value }) => JSON.parse(value))
+  @Transform(({ value }: { value: string }) => JSON.parse(value) as boolean)
   @IsBoolean()
   specialMeeting: boolean;
 
-  @ValidateIf((o) => o.specialMeeting === true)
+  @ValidateIf((o: CreateMessageDto) => o.specialMeeting === true)
   @IsString()
   specialMeetingName: string;
 
   @IsOptional()
   @IsString()
-  @MaxLength(400, { message: 'Description should not exceed 400 characters' })
+  @MaxLength(400, { message: "Description should not exceed 400 characters" })
   description?: string;
 
-  @Transform(({ value }) => JSON.parse(value))
+  @Transform(({ value }: { value: string }) => JSON.parse(value) as number)
   @IsNumber()
   duration: number;
 }

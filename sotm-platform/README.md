@@ -5,9 +5,23 @@ One repo, three deployable apps, merged from `sotm-main`, `glt-sermon-lib` and `
 ```
 sotm-platform/
 ├── website/   Main ministry site (Vite + React) — deploy to Vercel
-├── api/       Sermon library API (NestJS + MongoDB) — deployed on AWS App Runner
+├── api/       Sermon library API (NestJS + Prisma/Postgres) — deploy to Vercel
 └── admin/     Admin panel (Next.js) — deploy separately, e.g. admin.segunobadje.org
 ```
+
+## Aug 2026: moved off MongoDB/Cloudinary to Postgres/Prisma + R2
+
+**api/** was rewritten from MongoDB (Mongoose) + Cloudinary to Postgres
+(via [Neon](https://neon.tech), using [Prisma](https://www.prisma.io/) 7)
+and [Cloudflare R2](https://developers.cloudflare.com/r2/) for cover-art
+storage. This was a clean-slate schema cutover (no production data existed
+in Mongo at the time), driven by the domain being genuinely relational —
+`Speaker`/`Series`/`Category`/`SpecialMeeting` are now real foreign-key
+relations instead of Mongo "shadow collections" whose message counts were
+kept in sync by hand. The REST contract (routes, request/response field
+names) is unchanged, so `website` and `admin` needed no changes — except
+every record's id field is now `id` rather than Mongo's `_id`, which is a
+tracked follow-up for the frontends (still pending as of this migration).
 
 ## What changed in the merge
 
@@ -50,8 +64,8 @@ No re-uploading of the existing library is needed — old and new links coexist.
 
 ```bash
 # API
-cd api && cp .env.example .env   # fill in MONGODB_URI, JWT_SECRET, Cloudinary
-npm install && npm run start:dev # http://localhost:3001
+cd api               # fill in .env: DATABASE_URL, DIRECT_URL (Neon), JWT_SECRET, R2_*
+npm install && npx prisma migrate dev && npm run start:dev # http://localhost:3001
 
 # Website
 cd website && cp .env.example .env  # point VITE_API_URL at your API
@@ -70,8 +84,12 @@ Project", import the same GitHub repo, and set the Root Directory.
 **1. API** (deploy this first)
 - Root Directory: `api` (or `sotm-platform/api` if the repo has the wrapper folder)
 - Framework preset: Other
-- Environment variables: `MONGODB_URI`, `JWT_SECRET`, `CLOUDINARY_CLOUD_NAME`,
-  `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `ALLOWED_ORIGINS`
+- Environment variables: `DATABASE_URL` (Neon pooled connection), `DIRECT_URL`
+  (Neon direct connection, used only by `prisma migrate`), `JWT_SECRET`,
+  `ALLOWED_ORIGINS`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+  `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`
+- Run `npx prisma migrate deploy` against the production `DIRECT_URL` before
+  the first deploy (applies committed migrations without generating new ones).
 - The included `api/vercel.json` handles the build and routes every request
   into the NestJS serverless function. Visit `<api-url>/messages` after
   deploying to confirm it returns JSON.
@@ -86,12 +104,11 @@ Project", import the same GitHub repo, and set the Root Directory.
 
 ### Security follow-ups (do these the same day)
 
-1. **Rotate the MongoDB password.** The old connection string (user and
-   password) was hardcoded in `app.module.ts` and lives in git history.
-   In MongoDB Atlas: Database Access → edit the user → reset password.
-   Use the new string only in Vercel env vars.
-2. Generate a fresh `JWT_SECRET` with `node api/generate-secret.js`.
-3. Set `ALLOWED_ORIGINS` on the API project to your website and admin URLs.
+1. Generate a fresh `JWT_SECRET` with `node api/generate-secret.js`.
+2. Set `ALLOWED_ORIGINS` on the API project to your website and admin URLs.
+3. Keep the Neon `DIRECT_URL` (used for migrations) out of any
+   non-admin/CI context — only `DATABASE_URL` (pooled) belongs in the
+   running app's environment day to day.
 
 ### First admin on a fresh database
 
@@ -99,7 +116,7 @@ If you are starting a new database (or lost the old admin credentials):
 
 ```bash
 cd api
-MONGODB_URI="..." ADMIN_EMAIL="you@example.org" ADMIN_PASSWORD="..." \
+DATABASE_URL="..." ADMIN_EMAIL="you@example.org" ADMIN_PASSWORD="..." \
   node scripts/seed-admin.js
 ```
 

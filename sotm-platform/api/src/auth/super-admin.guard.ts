@@ -3,21 +3,19 @@ import {
   ExecutionContext,
   Injectable,
   UnauthorizedException,
-} from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import { JwtAuthGuard } from './jwt-auth.guard';
-import { Request } from 'express';
+} from "@nestjs/common";
+
+interface RequestWithAdmin {
+  user: { isSuperAdmin: boolean };
+}
 
 @Injectable()
 export class SuperAdminGuard implements CanActivate {
-  constructor(private reflector: Reflector) {}
-
   canActivate(context: ExecutionContext): boolean {
-    const request = context.switchToHttp().getRequest();
-    const user = request.user;
+    const request = context.switchToHttp().getRequest<RequestWithAdmin>();
 
-    if (!user.isSuperAdmin) {
-      throw new UnauthorizedException('You are not a super admin.');
+    if (!request.user.isSuperAdmin) {
+      throw new UnauthorizedException("You are not a super admin.");
     }
 
     return true;

@@ -5,29 +5,24 @@ import { useState, useEffect, useCallback } from "react";
 import { Speaker } from "@/lib/types";
 import axios from "axios";
 import { format } from "date-fns";
-import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 export default function SpeakersPage() {
   const [speakers, setSpeakers] = useState<Speaker[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const access_token = localStorage.getItem("access_token");
 
   const fetchSpeakers = useCallback(async () => {
     setIsLoading(true);
 
     try {
-      const response = await axios.get(
-        `${API_URL}/speakers`,
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      const response = await axios.get(`${API_URL}/speakers`, {
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
+        },
+      });
       setSpeakers(response.data);
     } catch (error) {
       if (axios.isAxiosError(error) && error.response) {
@@ -41,35 +36,6 @@ export default function SpeakersPage() {
     }
   }, [access_token]);
 
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    try {
-      await axios.post(
-        `${API_URL}/speakers/sync`,
-        {},
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-      await fetchSpeakers();
-      toast.success("Speakers list refreshed successfully");
-    } catch (error) {
-      if (axios.isAxiosError(error) && error.response) {
-        toast.error(
-          error.response.data.message || "Failed to refresh speakers"
-        );
-      } else {
-        toast.error("Failed to refresh speakers");
-      }
-      console.error("Error refreshing speakers:", error);
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
-
   useEffect(() => {
     if (!access_token) {
       console.error("No auth token found");
@@ -77,7 +43,6 @@ export default function SpeakersPage() {
     }
     fetchSpeakers();
   }, [access_token, fetchSpeakers]);
-
 
   const [newName, setNewName] = useState("");
   const [isAdding, setIsAdding] = useState(false);
@@ -96,7 +61,7 @@ export default function SpeakersPage() {
             Authorization: `Bearer ${access_token}`,
             "Content-Type": "application/json",
           },
-        }
+        },
       );
       setNewName("");
       await fetchSpeakers();
@@ -114,24 +79,11 @@ export default function SpeakersPage() {
 
   return (
     <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h2 className="text-xl font-bold">Speakers</h2>
-          <p className="text-muted-foreground">
-            View all speakers and their message counts
-          </p>
-        </div>
-        <Button
-          onClick={handleRefresh}
-          disabled={isRefreshing}
-          className="flex items-center gap-2"
-        >
-          <RefreshCw
-            size={16}
-            className={`${isRefreshing ? "animate-spin" : ""}`}
-          />
-          {isRefreshing ? "Refreshing..." : "Refresh Speakers"}
-        </Button>
+      <div className="mb-6">
+        <h2 className="text-xl font-bold">Speakers</h2>
+        <p className="text-muted-foreground">
+          View all speakers and their message counts
+        </p>
       </div>
 
       <form
@@ -180,7 +132,7 @@ export default function SpeakersPage() {
             ) : (
               speakers.map((speaker) => (
                 <tr
-                  key={speaker._id}
+                  key={speaker.id}
                   className="border-b text-sm transition-colors hover:bg-muted/50"
                 >
                   <td className="p-2">{speaker.name}</td>

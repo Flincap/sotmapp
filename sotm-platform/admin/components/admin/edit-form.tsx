@@ -22,10 +22,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { X, RefreshCw } from "lucide-react";
+import { X } from "lucide-react";
 
 type Speaker = {
-  _id: string;
+  id: string;
   name: string;
   messageCount: number;
 };
@@ -79,7 +79,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
   const access_token = localStorage.getItem("access_token");
 
   const [specialMeetings, setSpecialMeetings] = useState<
-    { _id: string; name: string }[]
+    { id: string; name: string }[]
   >([]);
   const [isLoadingSpecialMeetings, setIsLoadingSpecialMeetings] =
     useState(true);
@@ -88,62 +88,22 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
   const [showNewSpecialMeetingInput, setShowNewSpecialMeetingInput] =
     useState(false);
 
-  const [categories, setCategories] = useState<{ _id: string; name: string }[]>(
-    []
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>(
+    [],
   );
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-
-  // Add this function to refresh categories
-  const refreshCategories = async () => {
-    try {
-      setIsLoadingCategories(true);
-
-      // Call the sync endpoint
-      await axios.post(
-        `${API_URL}/categories/sync`,
-        {},
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
-      // Fetch the updated categories
-      const response = await axios.get(
-        `${API_URL}/categories`,
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-      setCategories(response.data);
-      toast.success("Categories refreshed successfully");
-    } catch (error) {
-      console.error("Error refreshing categories:", error);
-      toast.error("Failed to refresh categories");
-    } finally {
-      setIsLoadingCategories(false);
-    }
-  };
 
   useEffect(() => {
     async function fetchSpeakers() {
       try {
         setIsLoadingSpeakers(true);
-        const response = await axios.get(
-          `${API_URL}/speakers`,
-          {
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
+        const response = await axios.get(`${API_URL}/speakers`, {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
+        });
         setSpeakers(response.data);
       } catch (error) {
         console.error("Error fetching speakers:", error);
@@ -160,15 +120,12 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
     async function fetchSeries() {
       try {
         setIsLoadingSeries(true);
-        const response = await axios.get(
-          `${API_URL}/series`,
-          {
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
+        const response = await axios.get(`${API_URL}/series`, {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
+        });
         setSeries(response.data);
       } catch (error) {
         console.error("Error fetching series:", error);
@@ -186,15 +143,12 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
   useEffect(() => {
     async function fetchMessage() {
       try {
-        const response = await axios.get(
-          `${API_URL}/messages/${messageId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
+        const response = await axios.get(`${API_URL}/messages/${messageId}`, {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
+        });
         const message: Message = response.data;
 
         // Format the date for the input
@@ -211,7 +165,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
           "category",
           Array.isArray(message.category)
             ? message.category.join(", ")
-            : message.category
+            : message.category,
         );
         setValue("size", message.size || "");
         setValue("downloadUrl", message.downloadUrl);
@@ -263,15 +217,12 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
     async function fetchSpecialMeetings() {
       try {
         setIsLoadingSpecialMeetings(true);
-        const response = await axios.get(
-          `${API_URL}/special-meetings`,
-          {
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
+        const response = await axios.get(`${API_URL}/special-meetings`, {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
+        });
         setSpecialMeetings(response.data);
       } catch (error) {
         console.error("Error fetching special meetings:", error);
@@ -290,15 +241,12 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
     async function fetchCategories() {
       try {
         setIsLoadingCategories(true);
-        const response = await axios.get(
-          `${API_URL}/categories`,
-          {
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
+        const response = await axios.get(`${API_URL}/categories`, {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
+        });
         setCategories(response.data);
       } catch (error) {
         console.error("Error fetching categories:", error);
@@ -356,7 +304,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
 
   function removeCategory(categoryToRemove: string) {
     const newSelectedCategories = selectedCategories.filter(
-      (category) => category !== categoryToRemove
+      (category) => category !== categoryToRemove,
     );
     setSelectedCategories(newSelectedCategories);
     setValue("category", newSelectedCategories.join(", "));
@@ -381,7 +329,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
       formData.append("isSeries", JSON.stringify(Boolean(data.isSeries)));
       formData.append(
         "specialMeeting",
-        JSON.stringify(Boolean(data.specialMeeting))
+        JSON.stringify(Boolean(data.specialMeeting)),
       );
 
       if (data.isSeries && data.seriesTitle) {
@@ -413,7 +361,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
             Authorization: `Bearer ${access_token}`,
             "Content-Type": "multipart/form-data",
           },
-        }
+        },
       );
 
       if (response.status === 200) {
@@ -483,7 +431,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
                     <SelectGroup>
                       <SelectLabel>Speakers</SelectLabel>
                       {speakers.map((speaker) => (
-                        <SelectItem key={speaker._id} value={speaker.name}>
+                        <SelectItem key={speaker.id} value={speaker.name}>
                           {speaker.name}
                         </SelectItem>
                       ))}
@@ -540,26 +488,9 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
         </div>
 
         <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <Label htmlFor="category">Categories</Label>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={refreshCategories}
-              disabled={isLoadingCategories}
-              className="text-xs flex items-center gap-1"
-            >
-              <RefreshCw
-                size={12}
-                className={isLoadingCategories ? "animate-spin" : ""}
-              />
-              {isLoadingCategories ? "Refreshing..." : "Sync Categories"}
-            </Button>
-          </div>
+          <Label htmlFor="category">Categories</Label>
           <p className="text-xs text-muted-foreground italic">
-            Select up to 3 categories. Use &quot;Sync Categories&quot; to update
-            the list if you&apos;ve recently added new categories.
+            Select up to 3 categories.
           </p>
 
           {isLoadingCategories ? (
@@ -602,7 +533,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
                     <SelectLabel>Categories</SelectLabel>
                     {categories.map((category) => (
                       <SelectItem
-                        key={category._id}
+                        key={category.id}
                         value={category.name}
                         disabled={selectedCategories.includes(category.name)}
                       >
@@ -739,7 +670,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
                     <SelectGroup>
                       <SelectLabel>Series</SelectLabel>
                       {series.map((series) => (
-                        <SelectItem key={series._id} value={series.title}>
+                        <SelectItem key={series.id} value={series.title}>
                           {series.title}
                         </SelectItem>
                       ))}
@@ -814,7 +745,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
                     <SelectGroup>
                       <SelectLabel>Special Meetings</SelectLabel>
                       {specialMeetings.map((meeting) => (
-                        <SelectItem key={meeting._id} value={meeting.name}>
+                        <SelectItem key={meeting.id} value={meeting.name}>
                           {meeting.name}
                         </SelectItem>
                       ))}

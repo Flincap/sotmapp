@@ -5,37 +5,41 @@ import {
   Request,
   UseGuards,
   Get,
-} from '@nestjs/common';
-import { AuthService } from './auth.service';
-import { LocalAuthGuard } from './local-auth.guard';
-import { JwtAuthGuard } from './jwt-auth.guard';
-import { PasswordResetDto } from '../dto/password-reset.dto';
+} from "@nestjs/common";
+import { AuthService } from "./auth.service";
+import { LocalAuthGuard } from "./local-auth.guard";
+import { JwtAuthGuard } from "./jwt-auth.guard";
+import { PasswordResetDto } from "../dto/password-reset.dto";
 
-@Controller('auth')
+interface AuthenticatedRequest {
+  user: {
+    id: string;
+    email: string;
+    isAdmin: boolean;
+    isSuperAdmin: boolean;
+  };
+}
+
+@Controller("auth")
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @UseGuards(LocalAuthGuard)
-  @Post('signin')
-  async signIn(@Request() req: any) {
+  @Post("signin")
+  signIn(@Request() req: AuthenticatedRequest) {
     return this.authService.signIn(req.user);
   }
 
   @UseGuards(JwtAuthGuard)
-  @Get('validate')
-  validateToken(@Request() req: any) {
+  @Get("validate")
+  validateToken(@Request() req: AuthenticatedRequest) {
     return {
       isValid: true,
-      user: {
-        _id: req.user._id,
-        email: req.user.email,
-        isAdmin: req.user.isAdmin,
-        isSuperAdmin: req.user.isSuperAdmin,
-      },
+      user: req.user,
     };
   }
 
-  @Post('reset-password')
+  @Post("reset-password")
   async resetPassword(@Body() passwordResetDto: PasswordResetDto) {
     return this.authService.resetPassword(passwordResetDto);
   }
