@@ -5,7 +5,10 @@
  *   DATABASE_URL="postgresql://..." \
  *   ADMIN_EMAIL="you@segunobadje.org" \
  *   ADMIN_PASSWORD="a-strong-password" \
- *   node scripts/seed-admin.js
+ *   npm run seed:admin
+ *
+ * (Values in api/.env are picked up automatically. The generated Prisma
+ * client is TypeScript, so the npm script loads it through ts-node.)
  */
 const { PrismaClient } = require("../generated/prisma/client");
 const { PrismaNeon } = require("@prisma/adapter-neon");
@@ -29,13 +32,8 @@ async function main() {
   const hash = await bcrypt.hash(ADMIN_PASSWORD, 10);
   await prisma.admin.upsert({
     where: { email: ADMIN_EMAIL },
-    update: { password: hash, isAdmin: true, isSuperAdmin: true },
-    create: {
-      email: ADMIN_EMAIL,
-      password: hash,
-      isAdmin: true,
-      isSuperAdmin: true,
-    },
+    update: { password: hash, role: "SUPER_ADMIN" },
+    create: { email: ADMIN_EMAIL, password: hash, role: "SUPER_ADMIN" },
   });
   process.stdout.write(`Super admin ready: ${ADMIN_EMAIL}.\n`);
 

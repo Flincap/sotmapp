@@ -1,5 +1,6 @@
 // Prisma schema for the sermon library. Postgres (Neon) replacing MongoDB.
-// See ~/.claude/plans/polymorphic-inventing-puddle.md for the migration plan.
+// Database names are lowercase snake_case (via @map/@@map) so raw SQL needs
+// no quoting; model and field names in code stay PascalCase/camelCase.
 
 generator client {
   provider = "prisma-client"
@@ -10,14 +11,22 @@ datasource db {
   provider = "postgresql"
 }
 
+enum AdminRole {
+  ADMIN
+  SUPER_ADMIN
+
+  @@map("admin_role")
+}
+
 model Admin {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  password     String
-  isAdmin      Boolean  @default(true)
-  isSuperAdmin Boolean  @default(false)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id        String    @id @default(cuid())
+  email     String    @unique
+  password  String
+  role      AdminRole @default(ADMIN)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@map("admins")
 }
 
 model Speaker {
@@ -25,24 +34,32 @@ model Speaker {
   name      String    @unique
   manual    Boolean   @default(false)
   messages  Message[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@map("speakers")
 }
 
 model Series {
   id        String    @id @default(cuid())
   title     String    @unique
   messages  Message[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@map("series")
 }
 
 model SpecialMeeting {
   id        String    @id @default(cuid())
   name      String    @unique
+  /// Created on the Special Meetings page: kept even with no messages.
+  manual    Boolean   @default(false)
   messages  Message[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@map("special_meetings")
 }
 
 model Category {
@@ -50,41 +67,45 @@ model Category {
   name      String            @unique
   manual    Boolean           @default(false)
   messages  MessageCategory[]
-  createdAt DateTime          @default(now())
-  updatedAt DateTime          @updatedAt
+  createdAt DateTime          @default(now()) @map("created_at")
+  updatedAt DateTime          @updatedAt @map("updated_at")
+
+  @@map("categories")
 }
 
 model Message {
   id                String            @id @default(cuid())
   title             String
-  speakerId         String
+  speakerId         String            @map("speaker_id")
   speaker           Speaker           @relation(fields: [speakerId], references: [id])
   size              String?
-  downloadUrl       String
+  downloadUrl       String            @map("download_url")
   featured          Boolean           @default(false)
-  imageUrl          String?
+  imageUrl          String?           @map("image_url")
   date              DateTime
   categories        MessageCategory[]
-  isSeries          Boolean           @default(false)
-  seriesId          String?
+  isSeries          Boolean           @default(false) @map("is_series")
+  seriesId          String?           @map("series_id")
   series            Series?           @relation(fields: [seriesId], references: [id])
-  specialMeeting    Boolean           @default(false)
-  specialMeetingId  String?
+  specialMeeting    Boolean           @default(false) @map("special_meeting")
+  specialMeetingId  String?           @map("special_meeting_id")
   specialMeetingRef SpecialMeeting?   @relation(fields: [specialMeetingId], references: [id])
   description       String?           @db.VarChar(400)
   duration          Int?
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
 
   @@index([date])
   @@index([featured])
+  @@map("messages")
 }
 
 model MessageCategory {
-  messageId  String
-  categoryId String
+  messageId  String   @map("message_id")
+  categoryId String   @map("category_id")
   message    Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
   category   Category @relation(fields: [categoryId], references: [id])
 
   @@id([messageId, categoryId])
+  @@map("message_categories")
 }

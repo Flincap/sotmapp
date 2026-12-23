@@ -141,7 +141,7 @@ export default function Home() {
             </Reveal>
             <ul className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
               {latest.map((m, i) => (
-                <Reveal as="li" key={m._id} delay={(i % 3) as 0 | 1 | 2}>
+                <Reveal as="li" key={m.id} delay={(i % 3) as 0 | 1 | 2}>
                   <MessageCard message={m} />
                 </Reveal>
               ))}

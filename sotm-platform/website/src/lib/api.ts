@@ -12,12 +12,12 @@ export const API_URL: string =
 /* ---------- Types (mirror the backend Message schema) ---------- */
 
 export interface ApiMessage {
-  _id: string
+  id: string
   title: string
   speaker: string
   size?: string
   downloadUrl: string
-  imageUrl?: string
+  imageUrl?: string | null
   date: string
   category: string[]
   isSeries: boolean
@@ -90,7 +90,7 @@ export async function fetchMessage(id: string, signal?: AbortSignal): Promise<Ap
 }
 
 export interface CategoryOption {
-  _id: string
+  id: string
   name: string
   messageCount?: number
 }
@@ -101,7 +101,7 @@ export async function fetchCategories(signal?: AbortSignal): Promise<CategoryOpt
 }
 
 export interface SpeakerOption {
-  _id: string
+  id: string
   name: string
   messageCount?: number
 }

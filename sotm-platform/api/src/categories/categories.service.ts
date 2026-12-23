@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
+import { cleanName } from "../clean-name";
 
 @Injectable()
 export class CategoriesService {
@@ -17,8 +18,7 @@ export class CategoriesService {
   }
 
   async create(name: string) {
-    const trimmed = name.trim();
-    if (!trimmed) throw new BadRequestException("Category name is required");
+    const trimmed = cleanName(name);
 
     const existing = await this.prisma.category.findFirst({
       where: { name: { equals: trimmed, mode: "insensitive" } },
@@ -34,7 +34,13 @@ export class CategoriesService {
 
   /** Resolves a category name (from a message DTO) to its id, creating the
    *  category row on first use. */
-  async findOrCreateByName(name: string): Promise<string> {
+  async findOrCreateByName(rawName: string): Promise<string> {
+    const name = cleanName(rawName);
+    // Reuse a row whose name differs only in case or spacing.
+    const existing = await this.prisma.category.findFirst({
+      where: { name: { equals: name, mode: "insensitive" } },
+    });
+    if (existing) return existing.id;
     const category = await this.prisma.category.upsert({
       where: { name },
       update: {},

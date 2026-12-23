@@ -19,7 +19,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
+  // Becomes req.user, which /auth/validate returns to the browser, so the
+  // password hash must never be part of it.
   async validate(payload: { email: string }) {
-    return this.adminsService.findOne(payload.email);
+    return this.adminsService.findPublic(payload.email);
   }
 }

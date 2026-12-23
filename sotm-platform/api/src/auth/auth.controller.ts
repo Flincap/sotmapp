@@ -10,13 +10,13 @@ import { AuthService } from "./auth.service";
 import { LocalAuthGuard } from "./local-auth.guard";
 import { JwtAuthGuard } from "./jwt-auth.guard";
 import { PasswordResetDto } from "../dto/password-reset.dto";
+import type { AdminRole } from "../../generated/prisma/enums";
 
 interface AuthenticatedRequest {
   user: {
     id: string;
     email: string;
-    isAdmin: boolean;
-    isSuperAdmin: boolean;
+    role: AdminRole;
   };
 }
 

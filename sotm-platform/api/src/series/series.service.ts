@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
+import { cleanName } from "../clean-name";
 
 @Injectable()
 export class SeriesService {
@@ -18,7 +19,13 @@ export class SeriesService {
 
   /** Resolves a series title (from a message DTO) to its id, creating the
    *  series row on first use. */
-  async findOrCreateByTitle(title: string): Promise<string> {
+  async findOrCreateByTitle(rawTitle: string): Promise<string> {
+    const title = cleanName(rawTitle);
+    // Reuse a row whose title differs only in case or spacing.
+    const existing = await this.prisma.series.findFirst({
+      where: { title: { equals: title, mode: "insensitive" } },
+    });
+    if (existing) return existing.id;
     const series = await this.prisma.series.upsert({
       where: { title },
       update: {},

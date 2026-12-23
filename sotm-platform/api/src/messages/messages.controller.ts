@@ -15,7 +15,8 @@ import { UpdateMessageDto } from "../dto/update-message.dto";
 import { UseInterceptors, UploadedFile } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { memoryStorage } from "multer";
-import { uploadToR2 } from "../r2.provider";
+import { createUploadUrl, uploadToR2 } from "../r2.provider";
+import { AudioUploadDto } from "../dto/audio-upload.dto";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 
 @Controller("messages")
@@ -37,6 +38,14 @@ export class MessagesController {
   @Patch(":id/toggle-featured")
   toggleFeatured(@Param("id") id: string) {
     return this.messagesService.toggleFeatured(id);
+  }
+
+  // Returns a short-lived signed URL the admin browser PUTs the audio file to,
+  // plus the public URL to save as the message's downloadUrl.
+  @UseGuards(JwtAuthGuard)
+  @Post("/audio-upload-url")
+  createAudioUploadUrl(@Body() dto: AudioUploadDto) {
+    return createUploadUrl("audio", dto.filename, dto.contentType);
   }
 
   @UseGuards(JwtAuthGuard)

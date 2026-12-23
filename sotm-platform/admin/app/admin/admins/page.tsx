@@ -19,8 +19,7 @@ import {
 interface Admin {
   id: string;
   email: string;
-  isAdmin: boolean;
-  isSuperAdmin: boolean;
+  role: "ADMIN" | "SUPER_ADMIN";
   createdAt: string;
   updatedAt: string;
 }
@@ -163,7 +162,7 @@ export default function AdminsPage() {
                 >
                   <td className="p-2">{admin.email}</td>
                   <td className="p-2">
-                    {admin.isSuperAdmin ? (
+                    {admin.role === "SUPER_ADMIN" ? (
                       <span className="bg-amber-100 text-amber-800 px-2 py-1 rounded-full text-xs">
                         Super Admin
                       </span>
@@ -180,7 +179,7 @@ export default function AdminsPage() {
                     {format(new Date(admin.updatedAt), "MMM d, yyyy HH:mm")}
                   </td>
                   <td className="p-2">
-                    {!admin.isSuperAdmin && (
+                    {admin.role !== "SUPER_ADMIN" && (
                       <Button
                         variant="ghost"
                         size="sm"

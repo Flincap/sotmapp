@@ -264,7 +264,7 @@ export default function Messages() {
             <>
               <ul className="mt-4 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
                 {messages.map((m) => (
-                  <li key={m._id}>
+                  <li key={m.id}>
                     <MessageCard message={m} />
                   </li>
                 ))}

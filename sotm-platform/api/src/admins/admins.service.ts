@@ -10,8 +10,7 @@ import * as bcrypt from "bcrypt";
 const ADMIN_PUBLIC_FIELDS = {
   id: true,
   email: true,
-  isAdmin: true,
-  isSuperAdmin: true,
+  role: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -22,6 +21,16 @@ export class AdminsService {
 
   async findOne(email: string) {
     const admin = await this.prisma.admin.findUnique({ where: { email } });
+    if (!admin) throw new NotFoundException("Admin not found!");
+    return admin;
+  }
+
+  /** Like findOne, but without the password hash: safe to send to clients. */
+  async findPublic(email: string) {
+    const admin = await this.prisma.admin.findUnique({
+      where: { email },
+      select: ADMIN_PUBLIC_FIELDS,
+    });
     if (!admin) throw new NotFoundException("Admin not found!");
     return admin;
   }

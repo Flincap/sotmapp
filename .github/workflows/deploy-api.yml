@@ -1,0 +1,25 @@
+name: Deploy API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "sotm-platform/api/**"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH deploy
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd ${{ secrets.SSH_API_DIR }}
+            git pull origin main
+            npm ci
+            npm run build
+            npx prisma migrate deploy
+            pm2 restart sotm-api

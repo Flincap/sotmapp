@@ -37,8 +37,7 @@ export type Series = {
 export interface Admin {
   id: string;
   email: string;
-  isAdmin: boolean;
-  isSuperAdmin: boolean;
+  role: "ADMIN" | "SUPER_ADMIN";
   createdAt: string;
   updatedAt: string;
 }

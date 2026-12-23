@@ -60,11 +60,11 @@ export default function AdminLayout({
         if (response.ok) {
           const data = await response.json();
           if (isMounted) {
-            setIsAdmin(data.user.isAdmin || false);
+            setIsAdmin(Boolean(data.user?.role));
             setIsLoading(false);
           }
 
-          if (!data.user.isAdmin && !hasRedirected.current) {
+          if (!data.user?.role && !hasRedirected.current) {
             hasRedirected.current = true;
             router.push("/unauthorized");
           }

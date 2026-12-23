@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import Placeholder from './Placeholder'
-import { downloadMessage, formatDate, formatDuration, toDisplayImageUrl, type ApiMessage } from '../lib/api'
+import MessageArtwork from './MessageArtwork'
+import { downloadMessage, formatDate, formatDuration, type ApiMessage } from '../lib/api'
 
 interface MessageCardProps {
   message: ApiMessage
@@ -29,21 +29,12 @@ export default function MessageCard({ message }: MessageCardProps) {
   return (
     <article className="card group flex h-full flex-col overflow-hidden">
       <Link
-        to={`/messages/${message._id}`}
+        to={`/messages/${message.id}`}
         state={{ message }}
         className="flex flex-col"
         aria-label={`${message.title} by ${message.speaker}`}
       >
-        {message.imageUrl ? (
-          <img
-            src={toDisplayImageUrl(message.imageUrl)}
-            alt=""
-            loading="lazy"
-            className="aspect-video w-full object-cover"
-          />
-        ) : (
-          <Placeholder label="Thumbnail" className="aspect-video w-full" />
-        )}
+        <MessageArtwork imageUrl={message.imageUrl} loading="lazy" />
         <div className="p-6 pb-0">
           <p className="eyebrow">
             {message.isSeries && message.seriesTitle
@@ -84,7 +75,7 @@ export default function MessageCard({ message }: MessageCardProps) {
           )}
         </button>
         <Link
-          to={`/messages/${message._id}`}
+          to={`/messages/${message.id}`}
           state={{ message }}
           className="font-display text-xs font-semibold uppercase tracking-wider text-gold-deep hover:text-gold"
         >

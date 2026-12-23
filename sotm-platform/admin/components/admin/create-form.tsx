@@ -18,6 +18,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { X } from "lucide-react"; // For the remove button on selected categories
+import {
+  AudioUploadField,
+  DownloadUrlField,
+} from "@/components/admin/audio-upload-field";
+import { UnitInput } from "@/components/admin/unit-input";
 
 type Speaker = {
   id: string;
@@ -62,6 +67,7 @@ export function CreateMessageForm() {
   const isSeries = watch("isSeries");
   const specialMeeting = watch("specialMeeting");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploadingAudio, setIsUploadingAudio] = useState(false);
 
   const [speakers, setSpeakers] = useState<Speaker[]>([]);
   const [isLoadingSpeakers, setIsLoadingSpeakers] = useState(true);
@@ -110,7 +116,7 @@ export function CreateMessageForm() {
       }
     }
 
-    fetchSpeakers();
+    void fetchSpeakers();
   }, []);
 
   useEffect(() => {
@@ -135,7 +141,7 @@ export function CreateMessageForm() {
     }
 
     if (isSeries) {
-      fetchSeries();
+      void fetchSeries();
     }
   }, [isSeries]);
 
@@ -161,7 +167,7 @@ export function CreateMessageForm() {
     }
 
     if (specialMeeting) {
-      fetchSpecialMeetings();
+      void fetchSpecialMeetings();
     }
   }, [specialMeeting]);
 
@@ -186,7 +192,7 @@ export function CreateMessageForm() {
       }
     }
 
-    fetchCategories();
+    void fetchCategories();
   }, []);
 
   const handleSpeakerChange = (value: string) => {
@@ -284,7 +290,7 @@ export function CreateMessageForm() {
       }
 
       if (data.size) {
-        formData.append("size", data.size);
+        formData.append("size", `${data.size} MB`);
       }
 
       formData.append("duration", JSON.stringify(Number(data.duration)));
@@ -516,20 +522,33 @@ export function CreateMessageForm() {
 
         <div className="space-y-2">
           <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+            Audio
+          </label>
+          <AudioUploadField
+            onUploadingChange={setIsUploadingAudio}
+            onUploaded={(url, size) => {
+              setValue("downloadUrl", url, { shouldValidate: true });
+              setValue("size", size);
+            }}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
             Size (optional)
           </label>
-          <p className="text-xs text-muted-foreground italic">E.g., 25 MB</p>
 
-          <Input {...register("size")} />
+          <UnitInput unit="MB" step="0.1" min="0" {...register("size")} />
         </div>
 
         <div className="space-y-2">
           <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
             Download URL
           </label>
-          <Input
-            {...register("downloadUrl", {
-              required: "Download URL is required",
+          <DownloadUrlField
+            value={watch("downloadUrl")}
+            inputProps={register("downloadUrl", {
+              required: "Upload the audio first",
             })}
           />
           {errors.downloadUrl && (
@@ -541,13 +560,9 @@ export function CreateMessageForm() {
 
         <div className="space-y-2">
           <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-            Image
+            Image (optional)
           </label>
-          <Input
-            type="file"
-            accept="image/*"
-            {...register("image", { required: "Image is required" })}
-          />
+          <Input type="file" accept="image/*" {...register("image")} />
           {errors.image && (
             <p className="text-xs text-destructive italic">
               {errors.image.message}
@@ -723,13 +738,12 @@ export function CreateMessageForm() {
 
         <div className="space-y-2">
           <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-            Duration (in minutes)
+            Duration
           </label>
-          <p className="text-xs text-muted-foreground italic">
-            E.g., 45, 60, 90
-          </p>
-          <Input
-            type="number"
+          <UnitInput
+            unit="minutes"
+            step="1"
+            min="1"
             {...register("duration", {
               required: "Duration is required",
               valueAsNumber: true,
@@ -743,8 +757,16 @@ export function CreateMessageForm() {
         </div>
       </div>
 
-      <Button type="submit" disabled={isSubmitting} className="w-full">
-        {isSubmitting ? "Uploading..." : "Upload Message"}
+      <Button
+        type="submit"
+        disabled={isSubmitting || isUploadingAudio}
+        className="w-full"
+      >
+        {isUploadingAudio
+          ? "Waiting for audio upload..."
+          : isSubmitting
+            ? "Uploading..."
+            : "Upload Message"}
       </Button>
     </form>
   );

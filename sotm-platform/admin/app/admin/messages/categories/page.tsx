@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 
 type Category = {
@@ -94,25 +95,23 @@ export default function CategoriesPage() {
         </p>
       </div>
 
-      <form
-        onSubmit={handleAdd}
-        className="mb-6 flex flex-wrap items-center gap-3 rounded-md border p-4"
-      >
-        <label htmlFor="new-category" className="text-sm font-medium">
+      <form onSubmit={handleAdd} className="mb-6 max-w-xl space-y-2">
+        <label htmlFor="new-category" className="block text-sm font-medium">
           Add a category
         </label>
-        <input
-          id="new-category"
-          type="text"
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          placeholder="e.g. Faith"
-          maxLength={80}
-          className="flex-1 min-w-[220px] rounded-md border px-3 py-2 text-sm"
-        />
-        <Button type="submit" disabled={isAdding || !newName.trim()}>
-          {isAdding ? "Adding..." : "Add category"}
-        </Button>
+        <div className="flex gap-2">
+          <Input
+            id="new-category"
+            type="text"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder="e.g. Faith"
+            maxLength={80}
+          />
+          <Button type="submit" disabled={isAdding || !newName.trim()}>
+            {isAdding ? "Adding..." : "Add category"}
+          </Button>
+        </div>
       </form>
 
       <div className="rounded-md">

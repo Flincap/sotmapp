@@ -6,6 +6,7 @@ import axios from "axios";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Download, Upload, FileSpreadsheet } from "lucide-react";
+import { storedSizeToMb } from "@/lib/upload-audio";
 
 /* =========================================================================
    BULK MESSAGE UPLOAD
@@ -103,6 +104,8 @@ function validateRow(data: Record<string, string>): string[] {
     problems.push("downloadUrl is missing or not a link");
   if (data.imageUrl && !/^https?:\/\//i.test(data.imageUrl))
     problems.push("imageUrl is not a link");
+  if (data.size?.trim() && !storedSizeToMb(data.size))
+    problems.push("size must be a number in MB, e.g. 25 or 25 MB");
   if (data.duration && Number.isNaN(Number(data.duration)))
     problems.push("duration must be a number of minutes");
   if (data.description && data.description.length > 400)
@@ -122,7 +125,7 @@ export default function BulkUploadPage() {
       TEMPLATE_HEADERS.join(",") +
       "\n" +
       TEMPLATE_EXAMPLE.map((v) =>
-        v.includes(",") || v.includes('"') ? `"${v.replace(/"/g, '""')}"` : v
+        v.includes(",") || v.includes('"') ? `"${v.replace(/"/g, '""')}"` : v,
       ).join(",") +
       "\n";
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -149,7 +152,7 @@ export default function BulkUploadPage() {
       const data: Record<string, string> = {};
       headers.forEach((h, j) => {
         const key = TEMPLATE_HEADERS.find(
-          (t) => t.toLowerCase() === h.toLowerCase()
+          (t) => t.toLowerCase() === h.toLowerCase(),
         );
         if (key) data[key] = (cells[j] ?? "").trim();
       });
@@ -165,7 +168,7 @@ export default function BulkUploadPage() {
     const bad = parsed.filter((r) => r.status === "invalid").length;
     if (bad > 0) {
       toast.warning(
-        `${bad} row${bad === 1 ? "" : "s"} need fixing — see the notes below.`
+        `${bad} row${bad === 1 ? "" : "s"} need fixing — see the notes below.`,
       );
     } else {
       toast.success(`${parsed.length} messages ready to upload.`);
@@ -198,21 +201,23 @@ export default function BulkUploadPage() {
         formData.append("category", JSON.stringify(categories));
         formData.append("downloadUrl", d.downloadUrl);
         if (d.imageUrl) formData.append("imageUrl", d.imageUrl);
-        if (d.size) formData.append("size", d.size);
+        // Same "25 MB" format the single-message form saves.
+        if (d.size?.trim())
+          formData.append("size", `${storedSizeToMb(d.size)} MB`);
         formData.append(
           "duration",
-          JSON.stringify(d.duration ? Number(d.duration) : 0)
+          JSON.stringify(d.duration ? Number(d.duration) : 0),
         );
         if (d.description) formData.append("description", d.description);
         formData.append(
           "isSeries",
-          JSON.stringify(Boolean(d.seriesTitle?.trim()))
+          JSON.stringify(Boolean(d.seriesTitle?.trim())),
         );
         if (d.seriesTitle?.trim())
           formData.append("seriesTitle", d.seriesTitle.trim());
         formData.append(
           "specialMeeting",
-          JSON.stringify(Boolean(d.specialMeetingName?.trim()))
+          JSON.stringify(Boolean(d.specialMeetingName?.trim())),
         );
         if (d.specialMeetingName?.trim())
           formData.append("specialMeetingName", d.specialMeetingName.trim());
@@ -244,7 +249,7 @@ export default function BulkUploadPage() {
   };
 
   const readyCount = rows.filter(
-    (r) => r.status === "ready" || r.status === "failed"
+    (r) => r.status === "ready" || r.status === "failed",
   ).length;
 
   const statusLabel: Record<RowStatus, string> = {
@@ -270,14 +275,13 @@ export default function BulkUploadPage() {
           <li>Download the template and open it in Excel or Google Sheets.</li>
           <li>
             One row per message. Required: title, speaker, date (YYYY-MM-DD),
-            categories, downloadUrl (the OneDrive share link). Separate
-            multiple categories with a semicolon, e.g.{" "}
-            <code>Faith; Healing</code>.
+            categories, downloadUrl (the OneDrive share link). Separate multiple
+            categories with a semicolon, e.g. <code>Faith; Healing</code>.
           </li>
           <li>
-            Optional: imageUrl (a direct link to the flier image — it must
-            end in .jpg or .png and open as a picture in the browser; OneDrive
-            share links will not display), size, duration (minutes),
+            Optional: imageUrl (a direct link to the flier image — it must end
+            in .jpg or .png and open as a picture in the browser; OneDrive share
+            links will not display), size (in MB, e.g. 25), duration (minutes),
             description, seriesTitle, specialMeetingName.
           </li>
           <li>Save as CSV, then choose the file below and press Upload.</li>
@@ -308,7 +312,10 @@ export default function BulkUploadPage() {
           {fileName ? `Change file (${fileName})` : "Choose CSV file"}
         </Button>
         {rows.length > 0 && (
-          <Button onClick={uploadAll} disabled={isUploading || readyCount === 0}>
+          <Button
+            onClick={uploadAll}
+            disabled={isUploading || readyCount === 0}
+          >
             <Upload size={16} className="mr-2" />
             {isUploading
               ? "Uploading…"

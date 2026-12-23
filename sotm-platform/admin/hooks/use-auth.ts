@@ -26,9 +26,9 @@ export function useAuth(token?: string) {
           throw new Error(`Token validation failed (${response.status})`);
         }
         const data = await response.json();
-        setIsAdmin(Boolean(data?.user?.isAdmin));
-        setIsSuperAdmin(Boolean(data?.user?.isSuperAdmin));
-        if (!data?.user?.isAdmin) {
+        setIsAdmin(Boolean(data?.user?.role));
+        setIsSuperAdmin(data?.user?.role === "SUPER_ADMIN");
+        if (!data?.user?.role) {
           router.push("/unauthorized");
         }
       } catch (error) {

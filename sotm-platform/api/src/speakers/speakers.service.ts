@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
+import { cleanName } from "../clean-name";
 
 @Injectable()
 export class SpeakersService {
@@ -17,8 +18,7 @@ export class SpeakersService {
   }
 
   async create(name: string) {
-    const trimmed = name.trim();
-    if (!trimmed) throw new BadRequestException("Speaker name is required");
+    const trimmed = cleanName(name);
 
     const existing = await this.prisma.speaker.findFirst({
       where: { name: { equals: trimmed, mode: "insensitive" } },
@@ -35,7 +35,13 @@ export class SpeakersService {
   /** Resolves a speaker name (from a message DTO) to its id, creating the
    *  speaker row on first use. Used by MessagesService so callers never deal
    *  with speaker ids directly. */
-  async findOrCreateByName(name: string): Promise<string> {
+  async findOrCreateByName(rawName: string): Promise<string> {
+    const name = cleanName(rawName);
+    // Reuse a row whose name differs only in case or spacing.
+    const existing = await this.prisma.speaker.findFirst({
+      where: { name: { equals: name, mode: "insensitive" } },
+    });
+    if (existing) return existing.id;
     const speaker = await this.prisma.speaker.upsert({
       where: { name },
       update: {},

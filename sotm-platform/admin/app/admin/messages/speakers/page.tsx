@@ -6,6 +6,7 @@ import { Speaker } from "@/lib/types";
 import axios from "axios";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 
 export default function SpeakersPage() {
@@ -86,25 +87,23 @@ export default function SpeakersPage() {
         </p>
       </div>
 
-      <form
-        onSubmit={handleAdd}
-        className="mb-6 flex flex-wrap items-center gap-3 rounded-md border p-4"
-      >
-        <label htmlFor="new-speaker" className="text-sm font-medium">
+      <form onSubmit={handleAdd} className="mb-6 max-w-xl space-y-2">
+        <label htmlFor="new-speaker" className="block text-sm font-medium">
           Add a speaker
         </label>
-        <input
-          id="new-speaker"
-          type="text"
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          placeholder="e.g. Apostle Segun Obadje"
-          maxLength={80}
-          className="flex-1 min-w-[220px] rounded-md border px-3 py-2 text-sm"
-        />
-        <Button type="submit" disabled={isAdding || !newName.trim()}>
-          {isAdding ? "Adding..." : "Add speaker"}
-        </Button>
+        <div className="flex gap-2">
+          <Input
+            id="new-speaker"
+            type="text"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder="e.g. Apostle Segun Obadje"
+            maxLength={80}
+          />
+          <Button type="submit" disabled={isAdding || !newName.trim()}>
+            {isAdding ? "Adding..." : "Add speaker"}
+          </Button>
+        </div>
       </form>
 
       <div className="rounded-md">

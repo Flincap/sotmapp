@@ -1,8 +1,10 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   BadRequestException,
 } from "@nestjs/common";
+import { deleteFromR2, r2KeyFromUrl } from "../r2.provider";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateMessageDto } from "../dto/create-message.dto";
 import { UpdateMessageDto } from "../dto/update-message.dto";
@@ -40,6 +42,8 @@ function toMessageDto(message: MessageWithRelations) {
 
 @Injectable()
 export class MessagesService {
+  private readonly logger = new Logger(MessagesService.name);
+
   constructor(
     private prisma: PrismaService,
     private speakersService: SpeakersService,
@@ -100,7 +104,11 @@ export class MessagesService {
         : Promise.resolve(),
       old.specialMeetingId
         ? this.prisma.specialMeeting.deleteMany({
-            where: { id: old.specialMeetingId, messages: { none: {} } },
+            where: {
+              id: old.specialMeetingId,
+              manual: false,
+              messages: { none: {} },
+            },
           })
         : Promise.resolve(),
     ]);
@@ -140,14 +148,14 @@ export class MessagesService {
         this.prisma.message.count(),
         this.prisma.$queryRaw<{ _id: number; count: bigint }[]>`
           SELECT EXTRACT(YEAR FROM "date")::int AS "_id", COUNT(*) AS count
-          FROM "Message"
+          FROM messages
           GROUP BY 1
           ORDER BY 1 DESC
         `,
         this.prisma.$queryRaw<{ _id: string; count: bigint }[]>`
           SELECT c.name AS "_id", COUNT(*) AS count
-          FROM "MessageCategory" mc
-          JOIN "Category" c ON c.id = mc."categoryId"
+          FROM message_categories mc
+          JOIN categories c ON c.id = mc.category_id
           GROUP BY c.name
           ORDER BY COUNT(*) DESC
         `,
@@ -339,8 +347,31 @@ export class MessagesService {
 
     await this.prisma.message.delete({ where: { id } });
     await this.cleanupOrphans(message);
+    await this.deleteUnusedFiles([message.downloadUrl, message.imageUrl]);
 
     return toMessageDto(message);
+  }
+
+  /** Removes our R2 files for a deleted message, unless another message
+   *  still links to the same file. A failure here is logged, not thrown: the
+   *  message is already gone, and `npm run cleanup:r2` catches leftovers. */
+  private async deleteUnusedFiles(urls: (string | null)[]) {
+    for (const url of urls) {
+      const key = r2KeyFromUrl(url);
+      if (!url || !key) continue;
+      const stillUsed = await this.prisma.message.count({
+        where: { OR: [{ downloadUrl: url }, { imageUrl: url }] },
+      });
+      if (stillUsed > 0) continue;
+      try {
+        await deleteFromR2(key);
+      } catch (err) {
+        this.logger.warn(
+          `Couldn't delete ${key} from R2; npm run cleanup:r2 will catch it.`,
+          err instanceof Error ? err.stack : String(err),
+        );
+      }
+    }
   }
 
   async toggleFeatured(id: string) {

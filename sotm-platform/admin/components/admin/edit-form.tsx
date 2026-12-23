@@ -23,6 +23,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { X } from "lucide-react";
+import {
+  AudioUploadField,
+  DownloadUrlField,
+} from "@/components/admin/audio-upload-field";
+import { UnitInput } from "@/components/admin/unit-input";
+import { storedSizeToMb } from "@/lib/upload-audio";
 
 type Speaker = {
   id: string;
@@ -60,6 +66,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploadingAudio, setIsUploadingAudio] = useState(false);
 
   const [speakers, setSpeakers] = useState<Speaker[]>([]);
   const [isLoadingSpeakers, setIsLoadingSpeakers] = useState(true);
@@ -113,7 +120,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
       }
     }
 
-    fetchSpeakers();
+    void fetchSpeakers();
   }, [access_token]);
 
   useEffect(() => {
@@ -136,7 +143,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
     }
 
     if (isSeries) {
-      fetchSeries();
+      void fetchSeries();
     }
   }, [isSeries, access_token]);
 
@@ -167,7 +174,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
             ? message.category.join(", ")
             : message.category,
         );
-        setValue("size", message.size || "");
+        setValue("size", storedSizeToMb(message.size));
         setValue("downloadUrl", message.downloadUrl);
         setValue("duration", message.duration || 0);
 
@@ -210,7 +217,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
       }
     }
 
-    fetchMessage();
+    void fetchMessage();
   }, [messageId, setValue, access_token]);
 
   useEffect(() => {
@@ -233,7 +240,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
     }
 
     if (specialMeeting) {
-      fetchSpecialMeetings();
+      void fetchSpecialMeetings();
     }
   }, [specialMeeting, access_token]);
 
@@ -256,7 +263,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
       }
     }
 
-    fetchCategories();
+    void fetchCategories();
   }, [access_token]);
 
   function handleSpeakerChange(value: string) {
@@ -345,7 +352,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
       }
 
       if (data.size) {
-        formData.append("size", data.size);
+        formData.append("size", `${data.size} MB`);
       }
 
       formData.append("duration", JSON.stringify(Number(data.duration)));
@@ -571,17 +578,33 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
         </div>
 
         <div className="space-y-2">
+          <Label>Replace audio (optional)</Label>
+          <AudioUploadField
+            onUploadingChange={setIsUploadingAudio}
+            onUploaded={(url, size) => {
+              setValue("downloadUrl", url, { shouldValidate: true });
+              setValue("size", size);
+            }}
+          />
+        </div>
+
+        <div className="space-y-2">
           <Label htmlFor="size">Size (optional)</Label>
-          <p className="text-xs text-muted-foreground italic">E.g., 25 MB</p>
-          <Input id="size" {...register("size")} />
+          <UnitInput
+            id="size"
+            unit="MB"
+            step="0.1"
+            min="0"
+            {...register("size")}
+          />
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="downloadUrl">Download URL</Label>
-          <Input
-            id="downloadUrl"
-            {...register("downloadUrl", {
-              required: "Download URL is required",
+          <DownloadUrlField
+            value={watch("downloadUrl")}
+            inputProps={register("downloadUrl", {
+              required: "Upload the audio first",
             })}
           />
           {errors.downloadUrl && (
@@ -597,7 +620,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
             id="image"
             type="file"
             accept="image/*"
-            {...register("image", { required: "Image is required" })}
+            {...register("image")}
           />
           {errors.image && (
             <p className="text-xs text-destructive italic">
@@ -607,7 +630,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
         </div> */}
 
         <div className="space-y-2">
-          <Label htmlFor="image">Image</Label>
+          <Label htmlFor="image">Image (optional)</Label>
           {currentImageUrl && (
             <div className="mb-2">
               <p className="text-sm text-muted-foreground mb-2">
@@ -621,15 +644,13 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
           <p className="text-xs text-muted-foreground italic">
             {currentImageUrl
               ? "Upload a new image only if you want to replace the current one"
-              : "Upload an image for this message"}
+              : "Add an image for this message if you have one"}
           </p>
           <Input
             id="image"
             type="file"
             accept="image/*"
-            {...register("image", {
-              required: currentImageUrl ? false : "Image is required",
-            })}
+            {...register("image")}
           />
           {errors.image && (
             <p className="text-xs text-destructive italic">
@@ -789,10 +810,12 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
         )}
 
         <div className="space-y-2">
-          <Label htmlFor="duration">Duration (in minutes)</Label>
-          <Input
+          <Label htmlFor="duration">Duration</Label>
+          <UnitInput
             id="duration"
-            type="number"
+            unit="minutes"
+            step="1"
+            min="1"
             {...register("duration", {
               required: "Duration is required",
               valueAsNumber: true,
@@ -806,8 +829,16 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
         </div>
 
         <div className="flex space-x-4">
-          <Button type="submit" disabled={isSubmitting} className="flex-1">
-            {isSubmitting ? "Saving..." : "Save Changes"}
+          <Button
+            type="submit"
+            disabled={isSubmitting || isUploadingAudio}
+            className="flex-1"
+          >
+            {isUploadingAudio
+              ? "Waiting for audio upload..."
+              : isSubmitting
+                ? "Saving..."
+                : "Save Changes"}
           </Button>
           <Button
             type="button"

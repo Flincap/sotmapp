@@ -49,7 +49,44 @@ tracked follow-up for the frontends (still pending as of this migration).
 - Year filter no longer stops at 2025; it runs through the current year automatically
 - Downloads now handle OneDrive links, not just Cloudinary
 
-## Hosting messages on OneDrive
+## Uploading message audio
+
+In the admin's message form, pick the audio file under **Audio**. The browser
+uploads it straight to R2 (`audio/` in the bucket) using a one-hour signed URL
+from `POST /messages/audio-upload-url`, then fills in Download URL and Size.
+Large files never pass through the API. Pasting a link instead still works.
+
+This needs a CORS policy on the R2 bucket (Cloudflare dashboard → R2 →
+bucket → Settings → CORS Policy → JSON), listing every admin origin:
+
+```json
+[
+  {
+    "AllowedOrigins": ["http://localhost:3002", "https://<admin-domain>"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["Content-Type"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+### Cleaning up unused files
+
+Deleting a message also deletes its audio and image from R2. Files that are left
+behind (an upload whose form was never saved, or audio/images replaced in the edit
+form) can be removed with:
+
+```bash
+cd api
+npm run cleanup:r2             # lists unused files older than a day
+npm run cleanup:r2 -- --delete # deletes them
+```
+
+## Hosting messages on OneDrive (older messages)
+
+Personal OneDrive links can no longer be turned into direct downloads
+(Microsoft disabled that in late 2024); prefer the R2 upload above.
 
 Upload the audio file to OneDrive, copy the share link (set to "Anyone with the link"), and paste it as the message's `downloadUrl` in the admin panel. The site converts share links to direct downloads automatically:
 
@@ -86,7 +123,7 @@ Project", import the same GitHub repo, and set the Root Directory.
 - Framework preset: Other
 - Environment variables: `DATABASE_URL` (Neon pooled connection), `DIRECT_URL`
   (Neon direct connection, used only by `prisma migrate`), `JWT_SECRET`,
-  `ALLOWED_ORIGINS`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+  `ALLOWED_ORIGINS`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`,
   `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`
 - Run `npx prisma migrate deploy` against the production `DIRECT_URL` before
   the first deploy (applies committed migrations without generating new ones).
@@ -117,7 +154,7 @@ If you are starting a new database (or lost the old admin credentials):
 ```bash
 cd api
 DATABASE_URL="..." ADMIN_EMAIL="you@example.org" ADMIN_PASSWORD="..." \
-  node scripts/seed-admin.js
+  npm run seed:admin
 ```
 
 ### Notes on the serverless API
