@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
   Query,
+  Redirect,
   UseGuards,
 } from "@nestjs/common";
 import { MessagesService } from "./messages.service";
@@ -79,6 +80,13 @@ export class MessagesController {
   @Get(":id")
   findOne(@Param("id") id: string) {
     return this.messagesService.findOne(id);
+  }
+
+  // Public: the website's Download buttons.
+  @Get(":id/download")
+  @Redirect()
+  async download(@Param("id") id: string) {
+    return { url: await this.messagesService.getDownloadUrl(id) };
   }
 
   @UseGuards(JwtAuthGuard)

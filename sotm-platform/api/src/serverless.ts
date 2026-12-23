@@ -5,7 +5,7 @@ import * as express from "express";
 import { AppModule } from "./app.module";
 import { configureApp } from "./app.setup";
 
-/** Vercel serverless bootstrap. The Nest app (and its Mongoose connection)
+/** Vercel serverless bootstrap. The Nest app (and its database connection)
     is created once per lambda instance and reused across invocations. */
 let cachedServer: express.Express | null = null;
 

@@ -4,7 +4,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from "@nestjs/common";
-import { deleteFromR2, r2KeyFromUrl } from "../r2.provider";
+import { createDownloadUrl, deleteFromR2, r2KeyFromUrl } from "../r2.provider";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateMessageDto } from "../dto/create-message.dto";
 import { UpdateMessageDto } from "../dto/update-message.dto";
@@ -239,6 +239,14 @@ export class MessagesService {
     });
     if (!message) throw new NotFoundException("Message not found!");
     return toMessageDto(message);
+  }
+
+  /** Files we host are saved under the message's title; links hosted
+   * elsewhere are passed through unchanged. */
+  async getDownloadUrl(id: string): Promise<string> {
+    const { title, downloadUrl } = await this.findOne(id);
+    const key = r2KeyFromUrl(downloadUrl);
+    return key ? createDownloadUrl(key, title) : downloadUrl;
   }
 
   async findAll(
