@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Seo from '../components/Seo'
 import PageHeader from '../components/PageHeader'
 import MessageCard from '../components/MessageCard'
+import TeachingSeriesList from '../components/TeachingSeriesList'
 import {
   FALLBACK_SPEAKERS,
   fetchCategories,
@@ -77,7 +78,7 @@ export default function Messages() {
         setPage(result.currentPage)
       } catch (err) {
         if ((err as Error).name === 'AbortError') return
-        setError('The message library could not be reached. Please check your connection and try again.')
+        setError('The message library did not load. Try again, or watch on YouTube below.')
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false)
@@ -100,7 +101,7 @@ export default function Messages() {
     return () => window.clearTimeout(debounceRef.current)
   }, [filters, load])
 
-  // Filter options — public endpoints, silent fallback if unavailable.
+  // Filter options, public endpoints, silent fallback if unavailable.
   useEffect(() => {
     const controller = new AbortController()
     fetchCategories(controller.signal)
@@ -126,19 +127,19 @@ export default function Messages() {
   const canLoadMore = totalPages !== null && page < totalPages
 
   const selectClass =
-    'mt-2 w-full rounded-sm border border-ink/20 bg-white px-3 py-2.5 font-display text-sm font-semibold uppercase tracking-wider text-ink'
+    'mt-2 w-full rounded-sm border border-ink/20 bg-white px-3 py-2.5 font-display text-sm font-semibold text-ink'
 
   return (
     <>
       <Seo
         title="Messages"
-        description="Download teaching messages from Apostle Segun Obadje and Pastor Funke Obadje — New Creation realities, healing, faith and the supernatural."
+        description="Download teaching messages from Apostle Segun Obadje and Pastor Funke Obadje on New Creation realities, healing, faith and the supernatural."
       />
 
       <PageHeader
-        eyebrow="The library"
         title="Messages"
-        lede="Teaching that establishes. Search the full library, filter by year, minister or category, and download any message directly to your device."
+        lede="Search by title, year, minister or category, and download any message."
+        photo={{ name: 'preaching-with-notes', alt: 'Apostle Segun Obadje teaching from his notes', position: 'object-[40%_12%]' }}
       />
 
       <section className="bg-parchment">
@@ -216,7 +217,7 @@ export default function Messages() {
 
           {/* Result count */}
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <p className="font-display text-sm font-semibold uppercase tracking-wider text-ink-mute" aria-live="polite">
+            <p className="font-display text-sm font-semibold text-ink-mute" aria-live="polite">
               {loading
                 ? 'Loading the library…'
                 : totalMessages !== null
@@ -224,7 +225,7 @@ export default function Messages() {
                   : ''}
             </p>
             {hasActiveFilters && !loading && (
-              <button type="button" onClick={clearFilters} className="font-display text-sm font-semibold uppercase tracking-wider text-plum underline-offset-4 hover:underline">
+              <button type="button" onClick={clearFilters} className="font-display text-sm font-semibold text-plum underline-offset-4 hover:underline">
                 Clear filters
               </button>
             )}
@@ -283,6 +284,13 @@ export default function Messages() {
               )}
             </>
           )}
+        </div>
+      </section>
+
+      <section className="bg-white">
+        <div className="container-site py-16">
+          <h2 className="text-3xl font-extrabold sm:text-4xl">Watch on YouTube</h2>
+          <TeachingSeriesList />
         </div>
       </section>
     </>

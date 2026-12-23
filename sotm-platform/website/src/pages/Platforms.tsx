@@ -1,5 +1,4 @@
 import Seo from '../components/Seo'
-import Eyebrow from '../components/Eyebrow'
 import Reveal from '../components/Reveal'
 import PageHeader from '../components/PageHeader'
 import { PLATFORMS } from '../data'
@@ -15,9 +14,9 @@ export default function Platforms() {
       />
 
       <PageHeader
-        eyebrow="Ministry platforms"
-        title="Many streams. One river."
-        lede="Conferences, schools, daily broadcasts and outreaches — every platform of SOTM exists to win souls and establish God's people in His Word."
+        title="Ministry platforms"
+        lede="The conferences, schools, broadcasts and outreaches of SOTM."
+        photo={{ name: 'preaching-open-hand', alt: 'Apostle Segun Obadje preaching', position: 'object-[50%_15%]' }}
       />
 
       <div className="bg-parchment">
@@ -26,23 +25,21 @@ export default function Platforms() {
             const items = PLATFORMS.filter((p) => p.category === category)
             return (
               <section key={category} aria-label={category}>
-                <Reveal>
-                  <Eyebrow>{category}</Eyebrow>
-                </Reveal>
-                <ul className="mt-6 grid gap-6 md:grid-cols-2">
+                <h2 className="text-3xl font-extrabold">{category}</h2>
+                <ul className="mt-6 grid gap-x-12 gap-y-9 md:grid-cols-2">
                   {items.map((platform, i) => (
-                    <Reveal as="li" key={platform.name} delay={(i % 2) as 0 | 1} className="card p-7">
-                      <h2 className="text-xl font-bold leading-snug">{platform.name}</h2>
+                    <Reveal as="li" key={platform.name} delay={(i % 2) as 0 | 1} className="border-t border-ink/20 pt-5">
+                      <h3 className="text-xl font-bold leading-snug">{platform.name}</h3>
                       <p className="mt-3 text-ink/80">{platform.description}</p>
                       {platform.links && platform.links.length > 0 && (
-                        <div className="mt-5 flex flex-wrap gap-3">
+                        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
                           {platform.links.map((link) => (
                             <a
                               key={link.url}
                               href={link.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="btn-outline !px-4 !py-2 text-xs"
+                              className="font-display font-semibold text-plum underline underline-offset-4"
                             >
                               {link.label}
                             </a>

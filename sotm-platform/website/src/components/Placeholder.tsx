@@ -1,13 +1,15 @@
+import { SITE_SHORT } from '../data'
+
 interface PlaceholderProps {
   label: string
   className?: string
 }
 
-/** Clearly marked media placeholder — swap for real assets via data.ts. */
-export default function Placeholder({ label, className = '' }: PlaceholderProps) {
+/** Branded artwork for messages that were uploaded without a picture. */
+export default function Placeholder({ className = '' }: PlaceholderProps) {
   return (
-    <div role="img" aria-label={`Placeholder for ${label}`} className={`placeholder-media ${className}`.trim()}>
-      [{label}]
+    <div aria-hidden="true" className={`flex items-center justify-center bg-plum-deep ${className}`.trim()}>
+      <img src="/images/logo-light.png" alt={SITE_SHORT} width={132} height={54} className="h-12 w-auto opacity-80" />
     </div>
   )
 }

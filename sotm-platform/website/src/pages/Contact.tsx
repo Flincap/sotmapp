@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import Seo from '../components/Seo'
-import Eyebrow from '../components/Eyebrow'
 import Reveal from '../components/Reveal'
 import PageHeader from '../components/PageHeader'
 import { CONTACT_EMAIL, FORM_ENDPOINT, PRAYER_LINE_EMAIL, PRAYER_LINE_PHONE } from '../data'
 
 type SendState = 'idle' | 'sending' | 'sent' | 'error'
 
-const REASONS = ['General enquiry', 'Invitation — host SOTM in your location', 'Prayer request', 'Partnership', 'Testimony']
+const REASONS = ['General enquiry', 'Invitation to host SOTM in your location', 'Prayer request', 'Partnership', 'Testimony']
 
 export default function Contact() {
   const [state, setState] = useState<SendState>('idle')
@@ -38,13 +37,13 @@ export default function Contact() {
     <>
       <Seo
         title="Contact"
-        description="Reach Segun Obadje Teaching Ministries — invitations, prayer requests, partnership and general enquiries."
+        description="Reach Segun Obadje Teaching Ministries: invitations, prayer requests, partnership and general enquiries."
       />
 
       <PageHeader
-        eyebrow="Contact"
-        title="We would love to hear from you."
-        lede="Invitations, prayer requests, partnership or a testimony of what God has done — every message is read."
+        title="Contact us"
+        lede="For invitations, prayer requests, partnership and testimonies."
+        photo={{ name: 'standing-navy', alt: 'Apostle Segun Obadje' }}
       />
 
       <section className="bg-parchment">
@@ -52,14 +51,14 @@ export default function Contact() {
           {/* Channels */}
           <div className="space-y-6">
             <Reveal className="card p-7">
-              <Eyebrow>Email</Eyebrow>
+              <h2 className="text-xl font-bold">Email</h2>
               <a href={`mailto:${CONTACT_EMAIL}`} className="mt-3 block text-xl font-bold text-plum underline">
                 {CONTACT_EMAIL}
               </a>
             </Reveal>
             {(PRAYER_LINE_PHONE || PRAYER_LINE_EMAIL) && (
               <Reveal delay={1} className="card p-7">
-                <Eyebrow>Prayer line</Eyebrow>
+                <h2 className="text-xl font-bold">Prayer line</h2>
                 {PRAYER_LINE_PHONE && (
                   <a href={`tel:${PRAYER_LINE_PHONE.replace(/\s/g, '')}`} className="mt-3 block text-xl font-bold">
                     {PRAYER_LINE_PHONE}
@@ -73,7 +72,7 @@ export default function Contact() {
               </Reveal>
             )}
             <Reveal delay={2} className="card p-7">
-              <Eyebrow>Host SOTM</Eyebrow>
+              <h2 className="text-xl font-bold">Host SOTM</h2>
               <p className="mt-3 text-ink/80">
                 To invite Apostle Segun or Pastor Funke Obadje to minister in your location, email an invitation with
                 your church or organisation, city, proposed dates and contact details. The team will respond with
@@ -89,7 +88,7 @@ export default function Contact() {
           <div>
             {FORM_ENDPOINT ? (
               <Reveal className="card p-8">
-                <Eyebrow>Send a message</Eyebrow>
+                <h2 className="text-xl font-bold">Send a message</h2>
                 <form onSubmit={handleSubmit} className="mt-6 space-y-5">
                   <div>
                     <label htmlFor="c-name" className="font-bold">
@@ -122,8 +121,8 @@ export default function Contact() {
                   <button type="submit" className="btn-ink" disabled={state === 'sending'}>
                     {state === 'sending' ? 'Sending…' : 'Send message'}
                   </button>
-                  <p aria-live="polite" className="font-display text-sm font-semibold uppercase tracking-wider">
-                    {state === 'sent' && <span className="text-plum">Message sent. Thank you — the team will respond.</span>}
+                  <p aria-live="polite" className="font-display text-sm font-semibold">
+                    {state === 'sent' && <span className="text-plum">Message sent. Thank you. The team will respond.</span>}
                     {state === 'error' && (
                       <span className="text-ink">
                         The message could not be sent. Please email{' '}
@@ -138,7 +137,7 @@ export default function Contact() {
               </Reveal>
             ) : (
               <Reveal className="card p-8">
-                <Eyebrow>Send us an email</Eyebrow>
+                <h2 className="text-xl font-bold">Send us an email</h2>
                 <p className="mt-4 text-lg text-ink/80">
                   Choose what you are writing about and your email app will open with the right subject line, addressed
                   to the team.

@@ -3,13 +3,14 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import Seo from '../components/Seo'
 import Eyebrow from '../components/Eyebrow'
 import Reveal from '../components/Reveal'
-import MessageArtwork from '../components/MessageArtwork'
+import Placeholder from '../components/Placeholder'
 import {
   downloadMessage,
   fetchMessage,
   fetchMessages,
   formatDate,
   formatDuration,
+  toDisplayImageUrl,
   type ApiMessage,
 } from '../lib/api'
 import { SITE_URL } from '../data'
@@ -60,7 +61,7 @@ export default function MessageDetail() {
     return (
       <section className="bg-parchment">
         <div className="container-site flex min-h-[50vh] items-center justify-center py-20">
-          <p className="font-display text-sm font-semibold uppercase tracking-wider text-ink-mute">Loading message…</p>
+          <p className="font-display text-sm font-semibold text-ink-mute">Loading message…</p>
         </div>
       </section>
     )
@@ -81,8 +82,8 @@ export default function MessageDetail() {
   }
 
   const shareUrl = `${SITE_URL}/messages/${message.id}`
-  const shareText = `${message.title} — ${message.speaker}`
-  const meta = [formatDate(message.date), formatDuration(message.duration), message.size].filter(Boolean).join(' · ')
+  const shareText = `${message.title}, ${message.speaker}`
+  const meta = [formatDate(message.date), formatDuration(message.duration), message.size].filter(Boolean).join(', ')
   const collection = message.isSeries && message.seriesTitle
     ? message.seriesTitle
     : message.specialMeeting && message.specialMeetingName
@@ -103,7 +104,7 @@ export default function MessageDetail() {
     try {
       await navigator.share({ title: message.title, text: shareText, url: shareUrl })
     } catch {
-      /* user closed the sheet — nothing to do */
+      /* user closed the sheet, nothing to do */
     }
   }
 
@@ -128,7 +129,7 @@ export default function MessageDetail() {
             <Reveal>
               <Link
                 to="/messages"
-                className="font-display text-sm font-semibold uppercase tracking-wider text-parchment/60 transition-colors hover:text-gold-bright"
+                className="font-display text-sm font-semibold text-parchment/60 transition-colors hover:text-gold-bright"
               >
                 ← All messages
               </Link>
@@ -138,9 +139,9 @@ export default function MessageDetail() {
               <h1 className="mt-4 max-w-3xl font-display text-3xl font-extrabold leading-[1.05] sm:text-5xl">
                 {message.title}
               </h1>
-              <p className="mt-4 font-display text-sm font-semibold uppercase tracking-wider text-parchment/60">
+              <p className="mt-4 font-display text-sm font-semibold text-parchment/60">
                 {message.speaker}
-                {meta ? ` · ${meta}` : ''}
+                {meta ? `, ${meta}` : ''}
               </p>
             </Reveal>
           </div>
@@ -150,7 +151,11 @@ export default function MessageDetail() {
           <div className="container-site grid gap-12 py-14 lg:grid-cols-[1.6fr_1fr]">
             <div>
               <Reveal>
-                <MessageArtwork imageUrl={message.imageUrl} className="rounded-sm" />
+                {message.imageUrl ? (
+                  <img src={toDisplayImageUrl(message.imageUrl)} alt="" className="aspect-video w-full rounded-sm object-cover" />
+                ) : (
+                  <Placeholder label="Message artwork" className="aspect-video w-full rounded-sm" />
+                )}
               </Reveal>
 
               <Reveal className="mt-8">
@@ -186,7 +191,7 @@ export default function MessageDetail() {
                     {message.category.map((c) => (
                       <li
                         key={c}
-                        className="rounded-sm border border-ink/15 bg-white px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-ink-mute"
+                        className="rounded-sm border border-ink/15 bg-white px-3 py-1.5 font-display text-xs font-semibold text-ink-mute"
                       >
                         {c}
                       </li>

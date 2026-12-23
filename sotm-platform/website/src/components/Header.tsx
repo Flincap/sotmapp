@@ -3,8 +3,8 @@ import { NavLink, Link, useLocation } from 'react-router-dom'
 import { SITE_NAME, SITE_SHORT } from '../data'
 
 const NAV = [
-  { to: '/', label: 'Home' },
   { to: '/about', label: 'About' },
+  { to: '/daily', label: 'Daily Word' },
   { to: '/messages', label: 'Messages' },
   { to: '/platforms', label: 'Platforms' },
   { to: '/books', label: 'Books' },
@@ -29,24 +29,24 @@ export default function Header() {
   }, [open])
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `font-display text-[0.82rem] font-semibold uppercase tracking-wider transition-colors ${
+    `font-display text-[0.98rem] font-semibold transition-colors ${
       isActive ? 'text-plum' : 'text-ink hover:text-plum'
     }`
 
   return (
-    <header className="sticky top-0 z-50 border-b border-ink/10 bg-parchment/95 backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-ink/10 bg-white/95 backdrop-blur">
       <a href="#main" className="skip-link">
         Skip to content
       </a>
       <div className="container-site flex h-[4.5rem] items-center justify-between gap-6">
-        <Link to="/" className="flex shrink-0 items-center gap-3" aria-label={`${SITE_NAME} — home`}>
+        <Link to="/" className="flex shrink-0 items-center gap-3" aria-label={`${SITE_NAME} home`}>
           <img src="/images/logo.png" alt="" width={98} height={40} className="h-10 w-auto" />
           <span className="sr-only">{SITE_SHORT}</span>
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-6 lg:flex">
           {NAV.map((item) => (
-            <NavLink key={item.to} to={item.to} className={linkClass} end={item.to === '/'}>
+            <NavLink key={item.to} to={item.to} className={linkClass}>
               {item.label}
             </NavLink>
           ))}
@@ -82,16 +82,16 @@ export default function Header() {
         <nav
           id="mobile-nav"
           aria-label="Main"
-          className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-ink/10 bg-parchment lg:hidden"
+          className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-ink/10 bg-white lg:hidden"
         >
           <ul className="container-site flex flex-col py-4">
             {NAV.map((item) => (
               <li key={item.to}>
                 <NavLink
                   to={item.to}
-                  end={item.to === '/'}
+                 
                   className={({ isActive }) =>
-                    `block border-b border-ink/5 py-3.5 font-display text-base font-semibold uppercase tracking-wider ${
+                    `block border-b border-ink/5 py-3.5 font-display text-lg font-semibold ${
                       isActive ? 'text-plum' : 'text-ink'
                     }`
                   }

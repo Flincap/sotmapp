@@ -5,7 +5,7 @@ import { SITE_NAME, SITE_URL } from '../data'
 interface SeoProps {
   title: string
   description: string
-  /** Absolute-path image for social cards, defaults to the SOTM mark */
+  /** Absolute-path image for social cards, defaults to the share picture */
   image?: string
 }
 
@@ -19,7 +19,7 @@ function setMeta(attr: 'name' | 'property', key: string, content: string) {
   el.setAttribute('content', content)
 }
 
-export default function Seo({ title, description, image = '/images/logo.png' }: SeoProps) {
+export default function Seo({ title, description, image = '/images/share.jpg' }: SeoProps) {
   const { pathname } = useLocation()
 
   useEffect(() => {
@@ -33,6 +33,9 @@ export default function Seo({ title, description, image = '/images/logo.png' }: 
     setMeta('property', 'og:type', 'website')
     setMeta('property', 'og:url', canonical)
     setMeta('property', 'og:image', `${SITE_URL}${image}`)
+    setMeta('name', 'twitter:title', fullTitle)
+    setMeta('name', 'twitter:description', description)
+    setMeta('name', 'twitter:image', `${SITE_URL}${image}`)
     setMeta('property', 'og:site_name', SITE_NAME)
     setMeta('name', 'twitter:card', 'summary_large_image')
 
