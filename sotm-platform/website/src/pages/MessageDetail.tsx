@@ -61,7 +61,7 @@ export default function MessageDetail() {
     return (
       <section className="bg-parchment">
         <div className="container-site flex min-h-[50vh] items-center justify-center py-20">
-          <p className="font-display text-sm font-semibold uppercase tracking-wider text-ink-mute">Loading message…</p>
+          <p className="font-display text-sm font-semibold text-ink-mute">Loading message…</p>
         </div>
       </section>
     )
@@ -82,8 +82,8 @@ export default function MessageDetail() {
   }
 
   const shareUrl = `${SITE_URL}/messages/${message._id}`
-  const shareText = `${message.title} — ${message.speaker}`
-  const meta = [formatDate(message.date), formatDuration(message.duration), message.size].filter(Boolean).join(' · ')
+  const shareText = `${message.title}, ${message.speaker}`
+  const meta = [formatDate(message.date), formatDuration(message.duration), message.size].filter(Boolean).join(', ')
   const collection = message.isSeries && message.seriesTitle
     ? message.seriesTitle
     : message.specialMeeting && message.specialMeetingName
@@ -104,7 +104,7 @@ export default function MessageDetail() {
     try {
       await navigator.share({ title: message.title, text: shareText, url: shareUrl })
     } catch {
-      /* user closed the sheet — nothing to do */
+      /* user closed the sheet, nothing to do */
     }
   }
 
@@ -129,7 +129,7 @@ export default function MessageDetail() {
             <Reveal>
               <Link
                 to="/messages"
-                className="font-display text-sm font-semibold uppercase tracking-wider text-parchment/60 transition-colors hover:text-gold-bright"
+                className="font-display text-sm font-semibold text-parchment/60 transition-colors hover:text-gold-bright"
               >
                 ← All messages
               </Link>
@@ -139,9 +139,9 @@ export default function MessageDetail() {
               <h1 className="mt-4 max-w-3xl font-display text-3xl font-extrabold leading-[1.05] sm:text-5xl">
                 {message.title}
               </h1>
-              <p className="mt-4 font-display text-sm font-semibold uppercase tracking-wider text-parchment/60">
+              <p className="mt-4 font-display text-sm font-semibold text-parchment/60">
                 {message.speaker}
-                {meta ? ` · ${meta}` : ''}
+                {meta ? `, ${meta}` : ''}
               </p>
             </Reveal>
           </div>
@@ -191,7 +191,7 @@ export default function MessageDetail() {
                     {message.category.map((c) => (
                       <li
                         key={c}
-                        className="rounded-sm border border-ink/15 bg-white px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-ink-mute"
+                        className="rounded-sm border border-ink/15 bg-white px-3 py-1.5 font-display text-xs font-semibold text-ink-mute"
                       >
                         {c}
                       </li>

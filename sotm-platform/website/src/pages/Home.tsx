@@ -1,30 +1,23 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Seo from '../components/Seo'
-import Eyebrow from '../components/Eyebrow'
-import Reveal from '../components/Reveal'
-import Placeholder from '../components/Placeholder'
+import BookCover from '../components/BookCover'
 import MessageCard from '../components/MessageCard'
+import NextBroadcast from '../components/NextBroadcast'
+import Photo from '../components/Photo'
+import TeachingSeriesList from '../components/TeachingSeriesList'
+import VideoPlayer from '../components/VideoPlayer'
 import { fetchFeatured, fetchMessages, type ApiMessage } from '../lib/api'
-import {
-  BOOKS,
-  EVENTS,
-  IMPACT,
-  LINKS,
-  MISSION,
-  MISSION_REF,
-  SITE_DESCRIPTION,
-  VISION,
-  VISION_REF,
-} from '../data'
+import { BOOKS, LINKS, MORNING_DEW, SITE_DESCRIPTION, VISION, VISION_REF, upcomingEvents } from '../data'
+
+const external = { target: '_blank', rel: 'noopener noreferrer' }
 
 export default function Home() {
-  const upcoming = EVENTS.slice(0, 3)
-  const featuredBooks = BOOKS.slice(0, 4)
+  const events = upcomingEvents().slice(0, 3)
+  const shelf = BOOKS.slice(0, 6)
 
-  // Featured messages from the sermon library, falling back to the latest
-  // uploads if nothing is flagged as featured yet. Fails silently — the
-  // homepage must never break because the API is briefly unreachable.
+  // Featured messages from the sermon library, or the latest uploads if none
+  // are marked as featured. If the library is offline the section stays hidden.
   const [latest, setLatest] = useState<ApiMessage[]>([])
   useEffect(() => {
     const controller = new AbortController()
@@ -47,244 +40,239 @@ export default function Home() {
     <>
       <Seo title="Teaching New Creation Realities" description={SITE_DESCRIPTION} />
 
-      {/* Hero — photo-led, no video. Copy on the left, portrait staged on the
-          right against the ink gradient with the gold blade accent. */}
-      <section className="relative isolate overflow-hidden bg-ink text-parchment">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-[radial-gradient(70%_90%_at_78%_12%,#3a2d5c_0%,#221a38_45%,#171226_100%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 opacity-[0.35] [background-image:linear-gradient(rgba(247,244,238,0.05)_1px,transparent_1px)] [background-size:100%_5px]"
-        />
-
-        <div className="container-site grid min-h-[82vh] items-center gap-10 pb-14 pt-16 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14 lg:pb-0 lg:pt-10">
-          <div className="order-2 lg:order-1">
-            <Reveal>
-              <Eyebrow dark>Segun Obadje Teaching Ministries</Eyebrow>
-            </Reveal>
-            <Reveal delay={1}>
-              <h1 className="mt-5 max-w-3xl font-display text-4xl font-extrabold leading-[1.03] sm:text-6xl lg:text-[4.25rem]">
-                Teaching New Creation realities with simplicity and clarity.
-              </h1>
-            </Reveal>
-            <Reveal delay={2}>
-              <p className="mt-7 max-w-2xl text-lg text-parchment/80 sm:text-xl">
-                An apostolic and prophetic ministry preaching the glorious Gospel of Christ across the nations for
-                over two decades — with healings, miracles and lives established in the Word.
-              </p>
-            </Reveal>
-            <Reveal delay={3}>
-              <div className="mt-10 flex flex-wrap gap-4">
-                <Link to="/messages" className="btn-gold">
-                  Download messages
-                </Link>
-                <Link to="/partner" className="btn-outline-light">
-                  Partner with us
-                </Link>
-              </div>
-            </Reveal>
+      {/* Hero */}
+      <section className="hero-steel relative overflow-hidden text-ink">
+        <picture>
+          <source
+            media="(min-width: 1024px)"
+            srcSet="/images/photos/hero-wide-1400.webp 1400w, /images/photos/hero-wide-2400.webp 2400w"
+            sizes="100vw"
+          />
+          <img
+            src="/images/photos/segun-and-funke-obadje-800.webp"
+            srcSet="/images/photos/segun-and-funke-obadje-800.webp 800w, /images/photos/segun-and-funke-obadje-1600.webp 1600w"
+            sizes="100vw"
+            alt="Apostle Segun Obadje and Pastor Funke Obadje"
+            width={800}
+            height={1000}
+            {...({ fetchpriority: 'high' } as Record<string, string>)}
+            className="aspect-[1/1.02] w-full object-cover object-[50%_16%] lg:absolute lg:inset-0 lg:aspect-auto lg:h-full lg:object-[100%_10%]"
+          />
+        </picture>
+        <div className="hero-frame container-site relative flex flex-col justify-center py-10 sm:py-14 lg:py-12">
+          <div className="lg:w-[47%]">
+            <p className="font-display text-lg font-semibold">
+              Apostle Segun and Pastor Funke Obadje
+              <span className="blade" aria-hidden="true" />
+            </p>
+            <h1 className="mt-6 text-[2.6rem] font-extrabold leading-[1.02] sm:text-6xl lg:text-[clamp(2.9rem,4.7vw,4.9rem)]">
+              Teaching New Creation realities with simplicity and clarity.
+            </h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed sm:text-xl">
+              For over two decades we have preached the glorious Gospel of Christ across Nigeria and the nations.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href="#morning-dew" className="btn-ink">
+                Join Morning Dew
+              </a>
+              <Link to="/messages" className="btn-outline">
+                Listen to messages
+              </Link>
+            </div>
           </div>
-
-          <Reveal delay={1} className="order-1 lg:order-2 lg:self-end">
-            <figure className="relative mx-auto max-w-[19rem] sm:max-w-sm lg:max-w-none">
-              <span
-                aria-hidden="true"
-                className="absolute -inset-x-6 bottom-0 top-10 -z-10 rounded-sm bg-gradient-to-t from-gold/25 via-plum/20 to-transparent"
-              />
-              <img
-                src="/images/apostle-segun-obadje.webp"
-                alt="Apostle Segun Obadje"
-                width={900}
-                height={1100}
-                {...({ fetchpriority: 'high' } as Record<string, string>)}
-                className="w-full object-cover object-top [mask-image:linear-gradient(to_bottom,black_86%,transparent_100%)]"
-              />
-              <figcaption className="absolute bottom-5 left-0 border-l-[3px] border-gold pl-3 font-display text-xs font-semibold uppercase tracking-[0.2em] text-parchment/90">
-                Apostle Segun Obadje
-              </figcaption>
-            </figure>
-          </Reveal>
-        </div>
-
-        {/* Impact strip anchors the hero without needing motion or video */}
-        <div className="border-t border-parchment/10 bg-ink/60 backdrop-blur">
-          <dl className="container-site grid grid-cols-2 gap-x-6 gap-y-8 py-8 md:grid-cols-4">
-            {IMPACT.map((item, i) => (
-              <Reveal as="div" key={item.label} delay={(i % 4 > 2 ? 3 : i % 4) as 0 | 1 | 2 | 3}>
-                <dt className="sr-only">{item.label}</dt>
-                <dd>
-                  <span className="block font-display text-3xl font-extrabold text-gold-bright sm:text-4xl">
-                    {item.figure}
-                  </span>
-                  <span className="mt-1 block text-sm text-parchment/70">{item.label}</span>
-                </dd>
-              </Reveal>
-            ))}
-          </dl>
         </div>
       </section>
 
-      {/* Latest messages — live from the sermon library */}
-      {latest.length > 0 && (
-        <section className="border-b border-ink/10 bg-white">
-          <div className="container-site py-20">
-            <Reveal className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <Eyebrow>Fresh from the library</Eyebrow>
-                <h2 className="mt-4 text-3xl font-extrabold sm:text-4xl">Latest messages</h2>
-              </div>
-              <Link to="/messages" className="btn-outline">
-                Browse the library
+      {/* Meet Apostle Segun */}
+      <section className="bg-white">
+        <div className="grid lg:grid-cols-2">
+          <Photo
+            name="portrait-wide"
+            alt="Apostle Segun Obadje smiling"
+            className="aspect-[5/4] h-full w-full object-cover object-[80%_40%]"
+          />
+          <div className="flex flex-col justify-center px-5 py-14 sm:px-8 lg:max-w-[40rem] lg:py-20 lg:pl-16">
+            <h2 className="text-3xl font-extrabold leading-tight sm:text-[2.75rem]">
+              Apostle Segun Obadje
+            </h2>
+            <p className="mt-6 text-lg leading-relaxed text-ink/80">
+              He is the President of SOTM and the Set-Man of God&rsquo;s Love Tabernacle (GLT) Church
+              Worldwide. Through his ministry God has established churches in Nigeria, Ghana, the United Kingdom, the
+              United States and Canada.
+            </p>
+            <p className="mt-4 text-lg leading-relaxed text-ink/80">
+              He is a builder by profession with a Ph.D. in Building Structures, and he left his lecturing work at
+              Obafemi Awolowo University to answer God&rsquo;s call into full-time ministry.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link to="/about" className="btn-ink">
+                Read more about them
               </Link>
-            </Reveal>
+              <a href={LINKS.glt} {...external} className="btn-outline">
+                Visit GLT Church
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Morning Dew */}
+      <section id="morning-dew" className="scroll-mt-16 bg-ink text-parchment">
+        <div className="container-site grid gap-10 py-20 lg:grid-cols-[1fr_1.35fr] lg:items-center lg:gap-16 lg:py-24">
+          <div>
+            <h2 className="text-5xl font-extrabold sm:text-6xl">Morning Dew</h2>
+            <span className="blade !mt-5 !w-24" aria-hidden="true" />
+            <p className="mt-6 text-xl leading-relaxed text-parchment/85">
+              &ldquo;Rain is seasonal, but the dew of the morning is constant.&rdquo; Pray live
+              with Apostle Segun Obadje every weekday morning.
+            </p>
+            <p className="mt-6 font-display text-lg font-semibold">{MORNING_DEW.scheduleLabel}</p>
+            <NextBroadcast className="mt-2 text-parchment/75" />
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href={LINKS.morningDewYouTube} {...external} className="btn-gold">
+                Watch on YouTube
+              </a>
+              <a href={LINKS.morningDewMixlr} {...external} className="btn-outline-light">
+                Listen on Mixlr
+              </a>
+            </div>
+          </div>
+          <VideoPlayer
+            playlistId={MORNING_DEW.playlistId}
+            title="Morning Dew with Apostle Segun Obadje"
+            label="Play the latest Morning Dew"
+            photo="preaching-open-hand"
+          />
+        </div>
+      </section>
+
+      {/* Books */}
+      <section className="bg-parchment">
+        <div className="container-site py-20 lg:py-24">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <h2 className="text-4xl font-extrabold sm:text-5xl">Books</h2>
+              <p className="mt-3 max-w-xl text-lg text-ink/80">
+                {BOOKS.length} titles by Apostle Segun and Pastor Funke Obadje, in print and as e-books.
+              </p>
+            </div>
+            <Link to="/books" className="btn-outline">
+              See all {BOOKS.length} books
+            </Link>
+          </div>
+          <ul className="mt-12 grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 lg:grid-cols-6">
+            {shelf.map((book) => (
+              <li key={book.title} className="flex flex-col">
+                <a href={book.formats[0].url} {...external} className="group flex flex-1 flex-col">
+                  <BookCover book={book} className="h-64 sm:h-72 lg:h-60" />
+                  <h3 className="mt-5 text-lg font-bold leading-snug group-hover:text-plum">{book.title}</h3>
+                  <span className="mt-auto pt-3 font-display font-semibold text-plum underline underline-offset-4">
+                    Buy this book
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* The Leverage */}
+      <section className="bg-steel">
+        <div className="grid lg:grid-cols-2">
+          <div className="order-2 flex flex-col justify-center px-5 py-14 sm:px-8 lg:order-1 lg:ml-auto lg:max-w-[38rem] lg:py-20 lg:pr-16">
+            <h2 className="text-4xl font-extrabold leading-tight sm:text-5xl">
+              The Leverage daily devotional
+            </h2>
+            <p className="mt-6 text-lg leading-relaxed">
+              A Bible passage, a short teaching and a confession to speak over your day. Over 650,000 copies have been
+              given out free, and you can get it daily on your phone.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href={LINKS.leverageWhatsApp} {...external} className="btn-ink">
+                Get it on WhatsApp
+              </a>
+              <a href={LINKS.leverageTelegram} {...external} className="btn-outline">
+                Get it on Telegram
+              </a>
+            </div>
+          </div>
+          <Photo
+            name="writing"
+            alt="Apostle Segun Obadje writing at his desk"
+            className="order-1 aspect-[4/3] h-full w-full object-cover object-[50%_70%] lg:order-2 lg:aspect-[5/4]"
+          />
+        </div>
+      </section>
+
+      {/* Messages */}
+      <section className="bg-white">
+        <div className="container-site py-20 lg:py-24">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <h2 className="text-4xl font-extrabold sm:text-5xl">Messages</h2>
+            <Link to="/messages" className="btn-outline">
+              See all messages
+            </Link>
+          </div>
+          {latest.length > 0 && (
             <ul className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-              {latest.map((m, i) => (
-                <Reveal as="li" key={m._id} delay={(i % 3) as 0 | 1 | 2}>
+              {latest.map((m) => (
+                <li key={m._id}>
                   <MessageCard message={m} />
-                </Reveal>
+                </li>
               ))}
             </ul>
+          )}
+          <TeachingSeriesList />
+        </div>
+      </section>
+
+      {/* Meetings show only when a confirmed date is in data.ts */}
+      {events.length > 0 && (
+        <section className="bg-parchment">
+          <div className="container-site py-20">
+            <h2 className="text-4xl font-extrabold">Upcoming meetings</h2>
+            <ul className="mt-8 divide-y divide-ink/15 border-y border-ink/15">
+              {events.map((event) => (
+                <li key={`${event.title}-${event.isoDate}`} className="grid gap-1 py-6 md:grid-cols-[14rem_1fr] md:gap-8">
+                  <p className="font-display text-lg font-semibold text-plum">{event.dateLabel}</p>
+                  <div>
+                    <h3 className="text-2xl font-bold">{event.title}</h3>
+                    <p className="mt-1 text-ink/75">
+                      {event.venue}, {event.city}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <Link to="/events" className="btn-outline mt-8">
+              See all events
+            </Link>
           </div>
         </section>
       )}
 
-      {/* About strip */}
-      <section className="bg-parchment">
-        <div className="container-site grid gap-12 py-20 lg:grid-cols-[1fr_1.1fr] lg:items-center">
-          <Reveal>
-            <img
-              src="/images/apostle-segun-and-funke-obadje.webp"
-              alt="Apostle Segun Obadje and Pastor Funke Obadje"
-              width={1200}
-              height={1500}
-              loading="lazy"
-              className="w-full max-w-md rounded-sm"
-            />
-          </Reveal>
-          <Reveal delay={1}>
-            <Eyebrow>The ministry</Eyebrow>
-            <h2 className="mt-4 text-3xl font-extrabold sm:text-4xl">
-              Souls won. Saints established. Nations reached.
-            </h2>
-            <p className="mt-5 text-lg text-ink/80">
-              SOTM is the global teaching ministry of Apostle Segun Obadje and Pastor Funke Obadje. For well over two
-              decades, the ministry has been involved in the active and aggressive preaching of the glorious Gospel of
-              Christ — across Nigeria and far beyond its shores.
-            </p>
-            <p className="mt-4 text-lg text-ink/80">
-              Our joy is to see souls won into the Kingdom of God and God&rsquo;s precious people established in the
-              knowledge of His Word, enjoying the full blessings of the redemptive work of Christ.
-            </p>
-            <Link to="/about" className="btn-outline mt-8">
-              Meet Apostle Segun & Pastor Funke
-            </Link>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* Vision & Mission */}
-      <section className="bg-ink text-parchment">
-        <div className="container-site grid gap-12 py-20 md:grid-cols-2">
-          <Reveal>
-            <Eyebrow dark>Our vision</Eyebrow>
-            <p className="mt-5 font-display text-2xl font-bold leading-snug sm:text-[1.7rem]">{VISION}</p>
-            <p className="mt-4 text-sm uppercase tracking-wider text-parchment/50">{VISION_REF}</p>
-          </Reveal>
-          <Reveal delay={1}>
-            <Eyebrow dark>Our mission</Eyebrow>
-            <p className="mt-5 font-display text-2xl font-bold leading-snug sm:text-[1.7rem]">{MISSION}</p>
-            <p className="mt-4 text-sm uppercase tracking-wider text-parchment/50">{MISSION_REF}</p>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* Upcoming events */}
-      <section className="bg-parchment">
-        <div className="container-site py-20">
-          <Reveal className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <Eyebrow>Upcoming</Eyebrow>
-              <h2 className="mt-4 text-3xl font-extrabold sm:text-4xl">Meetings & itinerary</h2>
-            </div>
-            <Link to="/events" className="btn-outline">
-              All events
-            </Link>
-          </Reveal>
-          <ul className="mt-10 grid gap-6 md:grid-cols-3">
-            {upcoming.map((event, i) => (
-              <Reveal as="li" key={event.title} delay={(i % 3) as 0 | 1 | 2} className="card flex flex-col p-6">
-                <p className="eyebrow">{event.dateLabel}</p>
-                <h3 className="mt-3 text-xl font-bold">{event.title}</h3>
-                <p className="mt-2 text-ink/70">
-                  {event.city} · {event.venue}
-                </p>
-                {event.placeholder && (
-                  <p className="mt-3 font-display text-xs font-semibold uppercase tracking-wider text-plum">
-                    Placeholder — details coming
-                  </p>
-                )}
-              </Reveal>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* Partner CTA */}
+      {/* Vision and partnership */}
       <section className="bg-plum-deep text-parchment">
-        <div className="container-site flex flex-col items-start gap-8 py-20 md:flex-row md:items-center md:justify-between">
-          <Reveal>
-            <Eyebrow dark>Partnership</Eyebrow>
-            <h2 className="mt-4 max-w-xl text-3xl font-extrabold sm:text-4xl">
-              Take the Gospel further than you could ever go alone.
-            </h2>
-            <p className="mt-4 max-w-xl text-lg text-parchment/80">
-              Partners carry this ministry — spreading the Word, funding missions and putting teaching into hands and
-              homes across the nations.
+        <div className="container-site grid gap-12 py-20 lg:grid-cols-[1.25fr_1fr] lg:gap-20 lg:py-24">
+          <div>
+            <h2 className="text-3xl font-extrabold">Our vision</h2>
+            <p className="mt-4 text-xl leading-relaxed sm:text-2xl">{VISION}</p>
+            <p className="mt-4 text-parchment/75">{VISION_REF}</p>
+          </div>
+          <div className="lg:border-l lg:border-parchment/20 lg:pl-12">
+            <h2 className="text-3xl font-extrabold">Partner with us</h2>
+            <p className="mt-4 text-lg leading-relaxed text-parchment/85">
+              Partners pray, give and help put teaching into hands and homes across the nations.
             </p>
-          </Reveal>
-          <Reveal delay={1} className="flex shrink-0 flex-wrap gap-4">
-            <Link to="/partner" className="btn-gold">
-              Become a partner
-            </Link>
-            <Link to="/give" className="btn-outline-light">
-              Give today
-            </Link>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* Books strip */}
-      <section className="bg-white">
-        <div className="container-site py-20">
-          <Reveal className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <Eyebrow>From the bookshelf</Eyebrow>
-              <h2 className="mt-4 text-3xl font-extrabold sm:text-4xl">Books that build lives</h2>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link to="/partner" className="btn-gold">
+                Become a partner
+              </Link>
+              <Link to="/give" className="btn-outline-light">
+                Give
+              </Link>
             </div>
-            <a href={LINKS.bookstore} target="_blank" rel="noopener noreferrer" className="btn-outline">
-              Visit the bookstore
-            </a>
-          </Reveal>
-          <ul className="mt-10 grid grid-cols-2 gap-6 lg:grid-cols-4">
-            {featuredBooks.map((book, i) => (
-              <Reveal as="li" key={book.title} delay={(i % 4 > 2 ? 2 : i % 4) as 0 | 1 | 2}>
-                {book.coverImage ? (
-                  <img src={book.coverImage} alt={`${book.title} cover`} loading="lazy" className="aspect-[3/4] w-full rounded-sm object-cover" />
-                ) : (
-                  <Placeholder label="Cover" className="aspect-[3/4] w-full rounded-sm" />
-                )}
-                <h3 className="mt-4 text-lg font-bold leading-snug">{book.title}</h3>
-                <p className="mt-1 text-sm text-ink-mute">{book.author}</p>
-              </Reveal>
-            ))}
-          </ul>
-          <Reveal className="mt-8">
-            <Link to="/books" className="btn-ink">
-              Browse all books
-            </Link>
-          </Reveal>
+          </div>
         </div>
       </section>
     </>
