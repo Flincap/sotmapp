@@ -159,7 +159,11 @@ DATABASE_URL="..." ADMIN_EMAIL="you@example.org" ADMIN_PASSWORD="..." \
 
 ### Notes on the serverless API
 
-- The Nest app and its Mongo connection are cached per lambda instance, so
+- The Nest app and its database connection are cached per lambda instance, so
   warm requests are fast; the first request after idling takes a few seconds.
-- Vercel limits request bodies to ~4.5 MB — message artwork images must stay
-  under that. Audio files are unaffected (they go to OneDrive, not the API).
+- It runs in Frankfurt (`regions` in `api/vercel.json`), next to the Neon
+  database.
+- Vercel limits request bodies to ~4.5 MB, so the admin rejects images over
+  4 MB. Audio files are unaffected (they go straight to R2, not the API).
+- `.github/workflows/deploy-api.yml` is for moving the API to our own server
+  later. Until then it only runs when started by hand.

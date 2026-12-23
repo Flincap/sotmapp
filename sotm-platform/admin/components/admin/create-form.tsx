@@ -23,6 +23,7 @@ import {
   DownloadUrlField,
 } from "@/components/admin/audio-upload-field";
 import { UnitInput } from "@/components/admin/unit-input";
+import { validateImage } from "@/lib/image-rules";
 
 type Speaker = {
   id: string;
@@ -58,6 +59,7 @@ export function CreateMessageForm() {
     register,
     handleSubmit,
     watch,
+    trigger,
     reset,
     setValue,
     formState: { errors },
@@ -562,7 +564,14 @@ export function CreateMessageForm() {
           <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
             Image (optional)
           </label>
-          <Input type="file" accept="image/*" {...register("image")} />
+          <Input
+            type="file"
+            accept="image/*"
+            {...register("image", {
+              validate: validateImage,
+              onChange: () => void trigger("image"),
+            })}
+          />
           {errors.image && (
             <p className="text-xs text-destructive italic">
               {errors.image.message}

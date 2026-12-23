@@ -28,6 +28,7 @@ import {
   DownloadUrlField,
 } from "@/components/admin/audio-upload-field";
 import { UnitInput } from "@/components/admin/unit-input";
+import { validateImage } from "@/lib/image-rules";
 import { storedSizeToMb } from "@/lib/upload-audio";
 
 type Speaker = {
@@ -58,6 +59,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
     register,
     handleSubmit,
     watch,
+    trigger,
     reset,
     setValue,
     formState: { errors },
@@ -650,7 +652,10 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
             id="image"
             type="file"
             accept="image/*"
-            {...register("image")}
+            {...register("image", {
+              validate: validateImage,
+              onChange: () => void trigger("image"),
+            })}
           />
           {errors.image && (
             <p className="text-xs text-destructive italic">

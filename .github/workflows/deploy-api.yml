@@ -1,10 +1,14 @@
 name: Deploy API
 
+# For the church's own server. The API runs on Vercel for now, so this only
+# runs when started by hand. Once the server is ready, deploy on every merge by
+# replacing `workflow_dispatch:` with:
+#   push:
+#     branches: [main]
+#     paths:
+#       - "sotm-platform/api/**"
 on:
-  push:
-    branches: [main]
-    paths:
-      - "sotm-platform/api/**"
+  workflow_dispatch:
 
 jobs:
   deploy:
