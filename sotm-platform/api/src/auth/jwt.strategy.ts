@@ -1,23 +1,15 @@
-import { ExtractJwt, Strategy } from 'passport-jwt';
-import { PassportStrategy } from '@nestjs/passport';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { Admin } from '../schemas/admin.schema';
-import { AdminsService } from '../admins/admins.service';
-import * as dotenv from 'dotenv';
-dotenv.config();
+import { ExtractJwt, Strategy } from "passport-jwt";
+import { PassportStrategy } from "@nestjs/passport";
+import { Injectable } from "@nestjs/common";
+import { AdminsService } from "../admins/admins.service";
+import "dotenv/config";
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(
-    @InjectModel(Admin.name) private adminModel: Model<Admin>,
-    private adminsService: AdminsService,
-  ) {
-    // Fix: Provide a fallback value for the secret
+  constructor(private adminsService: AdminsService) {
     const jwtSecret = process.env.JWT_SECRET;
     if (!jwtSecret) {
-      throw new Error('JWT_SECRET is not defined in environment variables');
+      throw new Error("JWT_SECRET is not defined in environment variables");
     }
 
     super({
@@ -27,9 +19,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: any) {
-    const admin = await this.adminsService.findOne(payload.email);
-
-    return admin;
+  // Becomes req.user, which /auth/validate returns to the browser, so the
+  // password hash must never be part of it.
+  async validate(payload: { email: string }) {
+    return this.adminsService.findPublic(payload.email);
   }
 }

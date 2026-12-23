@@ -43,16 +43,12 @@ export default function MessagesTable() {
         return;
       }
 
-      const res = await fetch(
-        `${API_URL}/messages/admin/all`,
-        // `${API_URL}/messages/admin/all`,
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      const res = await fetch(`${API_URL}/messages/admin/all`, {
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
+        },
+      });
 
       const data = await res.json();
       if (data.statusCode === 401) {
@@ -60,7 +56,7 @@ export default function MessagesTable() {
       }
       setMessages(data);
     } catch (err) {
-      console.log(err);
+      console.error("Error fetching messages:", err);
     } finally {
       setIsLoading(false);
     }
@@ -77,7 +73,7 @@ export default function MessagesTable() {
             Authorization: `Bearer ${access_token}`,
             "Content-Type": "application/json",
           },
-        }
+        },
       );
       // Refresh the messages list
       fetchMessages();
@@ -85,7 +81,7 @@ export default function MessagesTable() {
     } catch (error) {
       if (axios.isAxiosError(error) && error.response) {
         toast.error(
-          error.response.data.message || "Failed to update featured status"
+          error.response.data.message || "Failed to update featured status",
         );
       } else {
         toast.error("Failed to update featured status");
@@ -106,20 +102,15 @@ export default function MessagesTable() {
         return;
       }
 
-      const response = await axios.delete(
-        `${API_URL}/messages/${messageId}`,
-        // `${API_URL}/messages/${messageId}`,
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      const response = await axios.delete(`${API_URL}/messages/${messageId}`, {
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
+        },
+      });
       if (response.status === 200) {
         toast.success("Message deleted successfully");
       }
-      console.log(response.data);
       fetchMessages();
       setIsDeleteDialogOpen(false);
     } catch (error) {
@@ -158,7 +149,7 @@ export default function MessagesTable() {
           ) : (
             messages.map((message) => (
               <div
-                key={message._id}
+                key={message.id}
                 className={`${geistSans.className} border rounded-lg p-4 shadow-sm space-y-3 bg-white`}
               >
                 <div className="flex justify-between items-start">
@@ -169,7 +160,7 @@ export default function MessagesTable() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => toggleFeatured(message._id)}
+                    onClick={() => toggleFeatured(message.id)}
                     title={
                       message.featured
                         ? "Remove from featured"
@@ -213,7 +204,7 @@ export default function MessagesTable() {
 
                 <div className="flex gap-2 pt-2">
                   <Link
-                    href={`/admin/messages/edit/${message._id}`}
+                    href={`/admin/messages/edit/${message.id}`}
                     className="flex-1 bg-gray-100 py-2 flex items-center justify-center gap-1 rounded text-xs font-medium hover:bg-gray-200 transition-colors"
                   >
                     <Edit size={12} />
@@ -221,7 +212,7 @@ export default function MessagesTable() {
                   </Link>
                   <button
                     className="flex-1 bg-gray-100 py-2 flex items-center justify-center gap-1 rounded text-xs font-medium hover:bg-red-200 transition-colors text-red-600"
-                    onClick={() => openDeleteDialog(message._id)}
+                    onClick={() => openDeleteDialog(message.id)}
                   >
                     <Trash2 size={12} />
                     Delete
@@ -264,7 +255,7 @@ export default function MessagesTable() {
             ) : (
               messages.map((message) => (
                 <tr
-                  key={message._id}
+                  key={message.id}
                   className={`border-b border-b-black/10 transition-all duration-200 text-sm ${geistSans.className} hover:bg-muted/50`}
                 >
                   <td className="py-3 pl-4">{message.title}</td>
@@ -289,7 +280,7 @@ export default function MessagesTable() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => toggleFeatured(message._id)}
+                      onClick={() => toggleFeatured(message.id)}
                       title={
                         message.featured
                           ? "Remove from featured"
@@ -308,7 +299,7 @@ export default function MessagesTable() {
                   </td>
                   <td className="py-3 pr-4">
                     <Link
-                      href={`/admin/messages/edit/${message._id}`}
+                      href={`/admin/messages/edit/${message.id}`}
                       className="mr-2 bg-gray-100 px-2 py-1 hover:bg-gray-200 text-xs rounded inline-flex items-center gap-1"
                     >
                       <Edit size={12} />
@@ -316,7 +307,7 @@ export default function MessagesTable() {
                     </Link>
                     <button
                       className="bg-gray-100 px-2 py-1 hover:bg-red-200 text-xs rounded inline-flex items-center gap-1 text-red-600"
-                      onClick={() => openDeleteDialog(message._id)}
+                      onClick={() => openDeleteDialog(message.id)}
                     >
                       <Trash2 size={12} />
                       Delete

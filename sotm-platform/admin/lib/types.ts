@@ -1,5 +1,5 @@
 export type Message = {
-  _id: string;
+  id: string;
   title: string;
   speaker: string;
   size?: string;
@@ -19,7 +19,7 @@ export type Message = {
 };
 
 export type Speaker = {
-  _id: string;
+  id: string;
   name: string;
   messageCount: number;
   createdAt: string;
@@ -27,7 +27,7 @@ export type Speaker = {
 };
 
 export type Series = {
-  _id: string;
+  id: string;
   title: string;
   messageCount: number;
   createdAt: string;
@@ -35,10 +35,9 @@ export type Series = {
 };
 
 export interface Admin {
-  _id: string;
+  id: string;
   email: string;
-  isAdmin: boolean;
-  isSuperAdmin: boolean;
+  role: "ADMIN" | "SUPER_ADMIN";
   createdAt: string;
   updatedAt: string;
 }

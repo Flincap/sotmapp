@@ -1,83 +1,36 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { Series } from '../schemas/series.schema';
-import { Message } from '../schemas/message.schema';
+import { Injectable } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
+import { cleanName } from "../clean-name";
 
 @Injectable()
-export class SeriesService implements OnModuleInit {
-  constructor(
-    @InjectModel(Series.name) private seriesModel: Model<Series>,
-    @InjectModel(Message.name) private messageModel: Model<Message>,
-  ) {}
+export class SeriesService {
+  constructor(private prisma: PrismaService) {}
 
-  async onModuleInit() {
-    await this.syncSeriesCollection();
-  }
-
-  async syncSeriesCollection() {
-    // First, delete any series with null title to clean up existing issues
-    await this.seriesModel.deleteMany({ title: null });
-
-    const seriesCounts = await this.messageModel.aggregate([
-      {
-        $match: {
-          isSeries: true,
-          $and: [
-            { seriesTitle: { $exists: true } },
-            { seriesTitle: { $ne: null } },
-            { seriesTitle: { $ne: '' } },
-          ],
-        },
-      },
-      {
-        $group: {
-          _id: '$seriesTitle',
-          count: { $sum: 1 },
-        },
-      },
-    ]);
-
-    const operations = seriesCounts.map((count) => ({
-      updateOne: {
-        filter: { title: count._id },
-        update: { $set: { messageCount: count.count } },
-        upsert: true,
-      },
+  async findAll() {
+    const series = await this.prisma.series.findMany({
+      orderBy: { title: "asc" },
+      include: { _count: { select: { messages: true } } },
+    });
+    return series.map(({ _count, ...s }) => ({
+      ...s,
+      messageCount: _count.messages,
     }));
+  }
 
-    if (operations.length > 0) {
-      await this.seriesModel.bulkWrite(operations);
-    }
-
-    const activeSeries = seriesCounts.map((count) => count._id);
-    await this.seriesModel.deleteMany({
-      $or: [{ title: { $nin: activeSeries } }, { title: null }, { title: '' }],
+  /** Resolves a series title (from a message DTO) to its id, creating the
+   *  series row on first use. */
+  async findOrCreateByTitle(rawTitle: string): Promise<string> {
+    const title = cleanName(rawTitle);
+    // Reuse a row whose title differs only in case or spacing.
+    const existing = await this.prisma.series.findFirst({
+      where: { title: { equals: title, mode: "insensitive" } },
     });
-  }
-
-  async findAll(): Promise<Series[]> {
-    return this.seriesModel.find().sort({ title: 1 }).exec();
-  }
-
-  async incrementMessageCount(seriesTitle: string): Promise<void> {
-    await this.seriesModel.findOneAndUpdate(
-      { title: seriesTitle },
-      { $inc: { messageCount: 1 } },
-      { new: true, upsert: true },
-    );
-  }
-
-  async decrementMessageCount(seriesTitle: string): Promise<void> {
-    await this.seriesModel.findOneAndUpdate(
-      { title: seriesTitle },
-      { $inc: { messageCount: -1 } },
-      { new: true },
-    );
-
-    await this.seriesModel.deleteOne({
-      title: seriesTitle,
-      messageCount: { $lte: 0 },
+    if (existing) return existing.id;
+    const series = await this.prisma.series.upsert({
+      where: { title },
+      update: {},
+      create: { title },
     });
+    return series.id;
   }
 }

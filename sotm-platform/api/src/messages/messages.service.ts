@@ -1,80 +1,164 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   BadRequestException,
-} from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { CreateMessageDto } from '../dto/create-message.dto';
-import { UpdateMessageDto } from '../dto/update-message.dto';
-import { Message } from '../schemas/message.schema';
-import { SpeakersService } from '../speakers/speakers.service';
-import { SeriesService } from '../series/series.service';
-import { SpecialMeetingsService } from '../special-meetings/special-meetings.service';
+} from "@nestjs/common";
+import { deleteFromR2, r2KeyFromUrl } from "../r2.provider";
+import { PrismaService } from "../prisma/prisma.service";
+import { CreateMessageDto } from "../dto/create-message.dto";
+import { UpdateMessageDto } from "../dto/update-message.dto";
+import { SpeakersService } from "../speakers/speakers.service";
+import { SeriesService } from "../series/series.service";
+import { SpecialMeetingsService } from "../special-meetings/special-meetings.service";
+import { CategoriesService } from "../categories/categories.service";
+import { Prisma } from "../../generated/prisma/client";
 
+const MESSAGE_INCLUDE = {
+  speaker: true,
+  series: true,
+  specialMeetingRef: true,
+  categories: { include: { category: true } },
+} satisfies Prisma.MessageInclude;
 
-function escapeRegex(value: unknown): string {
-  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+type MessageWithRelations = Prisma.MessageGetPayload<{
+  include: typeof MESSAGE_INCLUDE;
+}>;
+
+/** Flattens the Prisma relational shape back to the flat contract the
+ *  website/admin already consume (speaker/category as plain strings,
+ *  seriesTitle/specialMeetingName as plain strings) — see the migration
+ *  plan's note on preserving the REST contract shape. */
+function toMessageDto(message: MessageWithRelations) {
+  const { speaker, series, specialMeetingRef, categories, ...rest } = message;
+  return {
+    ...rest,
+    speaker: speaker.name,
+    seriesTitle: series?.title ?? null,
+    specialMeetingName: specialMeetingRef?.name ?? null,
+    category: categories.map(({ category }) => category.name),
+  };
 }
 
 @Injectable()
 export class MessagesService {
+  private readonly logger = new Logger(MessagesService.name);
+
   constructor(
-    @InjectModel(Message.name) private messageModel: Model<Message>,
+    private prisma: PrismaService,
     private speakersService: SpeakersService,
     private seriesService: SeriesService,
     private specialMeetingsService: SpecialMeetingsService,
+    private categoriesService: CategoriesService,
   ) {}
 
-  async create(createMessageDto: CreateMessageDto): Promise<Message> {
-    const message = await this.messageModel.create(createMessageDto);
-    await this.speakersService.incrementMessageCount(createMessageDto.speaker);
-    if (createMessageDto.isSeries) {
-      await this.seriesService.incrementMessageCount(
-        createMessageDto.seriesTitle,
-      );
+  private async resolveRelations(
+    dto: Partial<CreateMessageDto>,
+    current?: MessageWithRelations,
+  ) {
+    const speakerId = dto.speaker
+      ? await this.speakersService.findOrCreateByName(dto.speaker)
+      : undefined;
+
+    let seriesId: string | null | undefined;
+    if (dto.isSeries === false) {
+      seriesId = null;
+    } else if (dto.isSeries && dto.seriesTitle) {
+      seriesId = await this.seriesService.findOrCreateByTitle(dto.seriesTitle);
+    } else if (dto.isSeries === undefined && current?.isSeries === false) {
+      seriesId = undefined;
     }
-    if (createMessageDto.specialMeeting) {
-      await this.specialMeetingsService.incrementMessageCount(
-        createMessageDto.specialMeetingName,
+
+    let specialMeetingId: string | null | undefined;
+    if (dto.specialMeeting === false) {
+      specialMeetingId = null;
+    } else if (dto.specialMeeting && dto.specialMeetingName) {
+      specialMeetingId = await this.specialMeetingsService.findOrCreateByName(
+        dto.specialMeetingName,
       );
     }
 
-    return message;
+    const categoryIds = dto.category
+      ? await Promise.all(
+          dto.category.map((name) =>
+            this.categoriesService.findOrCreateByName(name),
+          ),
+        )
+      : undefined;
+
+    return { speakerId, seriesId, specialMeetingId, categoryIds };
+  }
+
+  /** After a message is removed from a speaker/series/special-meeting, that
+   *  row is deleted if it now has zero messages and wasn't created manually
+   *  by an admin — mirrors the old Mongo shadow-collection cleanup. */
+  private async cleanupOrphans(old: MessageWithRelations) {
+    await Promise.all([
+      this.prisma.speaker.deleteMany({
+        where: { id: old.speakerId, manual: false, messages: { none: {} } },
+      }),
+      old.seriesId
+        ? this.prisma.series.deleteMany({
+            where: { id: old.seriesId, messages: { none: {} } },
+          })
+        : Promise.resolve(),
+      old.specialMeetingId
+        ? this.prisma.specialMeeting.deleteMany({
+            where: {
+              id: old.specialMeetingId,
+              manual: false,
+              messages: { none: {} },
+            },
+          })
+        : Promise.resolve(),
+    ]);
+  }
+
+  async create(createMessageDto: CreateMessageDto) {
+    const { speakerId, seriesId, specialMeetingId, categoryIds } =
+      await this.resolveRelations(createMessageDto);
+
+    const message = await this.prisma.message.create({
+      data: {
+        title: createMessageDto.title,
+        speakerId: speakerId as string,
+        size: createMessageDto.size,
+        downloadUrl: createMessageDto.downloadUrl,
+        imageUrl: createMessageDto.imageUrl,
+        date: createMessageDto.date,
+        isSeries: createMessageDto.isSeries,
+        seriesId: seriesId ?? undefined,
+        specialMeeting: createMessageDto.specialMeeting,
+        specialMeetingId: specialMeetingId ?? undefined,
+        description: createMessageDto.description,
+        duration: createMessageDto.duration,
+        categories: categoryIds?.length
+          ? { create: categoryIds.map((categoryId) => ({ categoryId })) }
+          : undefined,
+      },
+      include: MESSAGE_INCLUDE,
+    });
+
+    return toMessageDto(message);
   }
 
   async getStats() {
     const [totalMessages, messagesByYear, messagesByCategory, speakers] =
       await Promise.all([
-        this.messageModel.countDocuments(),
-        this.messageModel.aggregate([
-          {
-            $group: {
-              _id: { $year: '$date' },
-              count: { $sum: 1 },
-            },
-          },
-          { $sort: { _id: -1 } },
-        ]),
-        this.messageModel.aggregate([
-          { $unwind: '$category' },
-          {
-            $group: {
-              _id: '$category',
-              count: { $sum: 1 },
-            },
-          },
-          { $sort: { count: -1 } },
-        ]),
-        // this.messageModel.aggregate([
-        //   {
-        //     $group: {
-        //       _id: '$speaker',
-        //       count: { $sum: 1 },
-        //     },
-        //   },
-        //   { $sort: { count: -1 } },
-        // ]),
+        this.prisma.message.count(),
+        this.prisma.$queryRaw<{ _id: number; count: bigint }[]>`
+          SELECT EXTRACT(YEAR FROM "date")::int AS "_id", COUNT(*) AS count
+          FROM messages
+          GROUP BY 1
+          ORDER BY 1 DESC
+        `,
+        this.prisma.$queryRaw<{ _id: string; count: bigint }[]>`
+          SELECT c.name AS "_id", COUNT(*) AS count
+          FROM message_categories mc
+          JOIN categories c ON c.id = mc.category_id
+          GROUP BY c.name
+          ORDER BY COUNT(*) DESC
+        `,
         this.speakersService.findAll(),
       ]);
 
@@ -85,113 +169,98 @@ export class MessagesService {
 
     return {
       totalMessages,
-      messagesByYear,
-      messagesByCategory,
+      messagesByYear: messagesByYear.map((row) => ({
+        _id: row._id,
+        count: Number(row.count),
+      })),
+      messagesByCategory: messagesByCategory.map((row) => ({
+        _id: row._id,
+        count: Number(row.count),
+      })),
       messagesBySpeaker,
     };
   }
 
-  async findAllAdmin(filters: any): Promise<Message[]> {
-    const query: any = {};
-    if (filters.year) {
-      query.$expr = {
-        $eq: [{ $year: '$date' }, parseInt(filters.year, 10)],
-      };
-    }
-    if (filters.category) {
-      query.category = {
-        $elemMatch: {
-          $regex: escapeRegex(filters.category),
-          $options: 'i',
-        },
-      };
-    }
-    if (filters.speaker) {
-      query.speaker = {
-        $regex: escapeRegex(filters.speaker),
-        $options: 'i',
-      };
-    }
-    if (filters.search) {
-      const searchRegex = new RegExp(escapeRegex(filters.search), 'i');
-      // More search options can be added here, e.g., searching in other fields
-      query.$or = [{ title: searchRegex }];
-    }
-    return this.messageModel.find(query).sort({ createdAt: -1 }).exec();
-  }
-
-  async findOne(id: string): Promise<Message> {
-    const message = await this.messageModel.findById(id).exec();
-    if (!message) throw new NotFoundException('Message not found!');
-    return message;
-  }
-
-  async findAll(
-    filters: any,
-    pagination: { page: number; limit: number },
-    sortOptions?: { field: string; order: 'asc' | 'desc' },
-  ): Promise<{
-    data: Message[];
-    totalMessages: number;
-    currentPage: number;
-    limit: number;
-    totalPages: number;
-  }> {
-    const query: any = {};
+  private buildWhere(
+    filters: Record<string, string>,
+  ): Prisma.MessageWhereInput {
+    const where: Prisma.MessageWhereInput = {};
 
     if (filters.year) {
-      query.$expr = {
-        $eq: [{ $year: '$date' }, parseInt(filters.year, 10)],
+      const year = parseInt(filters.year, 10);
+      where.date = {
+        gte: new Date(Date.UTC(year, 0, 1)),
+        lt: new Date(Date.UTC(year + 1, 0, 1)),
       };
     }
 
     if (filters.category) {
-      query.category = {
-        $elemMatch: {
-          $regex: escapeRegex(filters.category),
-          $options: 'i',
+      where.categories = {
+        some: {
+          category: {
+            name: { contains: filters.category, mode: "insensitive" },
+          },
         },
       };
     }
 
     if (filters.speaker) {
-      query.speaker = {
-        $regex: escapeRegex(filters.speaker),
-        $options: 'i',
+      where.speaker = {
+        name: { contains: filters.speaker, mode: "insensitive" },
       };
     }
 
     if (filters.specialMeetingName) {
-      query.specialMeetingName = {
-        $regex: escapeRegex(filters.specialMeetingName),
-        $options: 'i',
+      where.specialMeetingRef = {
+        name: { contains: filters.specialMeetingName, mode: "insensitive" },
       };
     }
 
     if (filters.search) {
-      const searchRegex = new RegExp(escapeRegex(filters.search), 'i');
-      // More search options can be added here, e.g., searching in other fields
-      query.$or = [{ title: searchRegex }];
+      where.title = { contains: filters.search, mode: "insensitive" };
     }
 
+    return where;
+  }
+
+  async findAllAdmin(filters: Record<string, string>) {
+    const messages = await this.prisma.message.findMany({
+      where: this.buildWhere(filters),
+      orderBy: { createdAt: "desc" },
+      include: MESSAGE_INCLUDE,
+    });
+    return messages.map(toMessageDto);
+  }
+
+  async findOne(id: string) {
+    const message = await this.prisma.message.findUnique({
+      where: { id },
+      include: MESSAGE_INCLUDE,
+    });
+    if (!message) throw new NotFoundException("Message not found!");
+    return toMessageDto(message);
+  }
+
+  async findAll(
+    filters: Record<string, string>,
+    pagination: { page: number; limit: number },
+    sortOptions?: { field: string; order: "asc" | "desc" },
+  ) {
+    const where = this.buildWhere(filters);
     const skip = (pagination.page - 1) * pagination.limit;
-
-    let sortCriteria: any = { createdAt: -1 };
-
-    if (sortOptions) {
-      sortCriteria = {
-        [sortOptions.field]: sortOptions.order === 'asc' ? 1 : -1,
-      };
-    }
+    const orderBy: Prisma.MessageOrderByWithRelationInput = sortOptions
+      ? { [sortOptions.field]: sortOptions.order }
+      : { createdAt: "desc" };
 
     const [messages, totalMessages] = await Promise.all([
-      this.messageModel
-        .find(query)
-        .sort(sortCriteria)
-        .skip(skip)
-        .limit(pagination.limit)
-        .exec(),
-      this.messageModel.countDocuments(query).exec(),
+      this.prisma.message.findMany({
+        where,
+        orderBy,
+        skip,
+        take: pagination.limit,
+        include: MESSAGE_INCLUDE,
+      }),
+      this.prisma.message.count({ where }),
     ]);
 
     const totalPages = Math.ceil(totalMessages / pagination.limit);
@@ -203,7 +272,7 @@ export class MessagesService {
     }
 
     return {
-      data: messages,
+      data: messages.map(toMessageDto),
       totalMessages,
       currentPage: pagination.page,
       limit: pagination.limit,
@@ -211,152 +280,121 @@ export class MessagesService {
     };
   }
 
-  async findFeatured(): Promise<Message[]> {
-    return this.messageModel
-      .find({ featured: true })
-      .sort({ createdAt: -1 })
-      .exec();
+  async findFeatured() {
+    const messages = await this.prisma.message.findMany({
+      where: { featured: true },
+      orderBy: { createdAt: "desc" },
+      include: MESSAGE_INCLUDE,
+    });
+    return messages.map(toMessageDto);
   }
 
-  async update(
-    id: string,
-    updateMessageDto: UpdateMessageDto,
-  ): Promise<Message> {
-    const oldMessage = await this.messageModel.findById(id);
-    if (!oldMessage) throw new NotFoundException('Message not found!');
+  async update(id: string, updateMessageDto: UpdateMessageDto) {
+    const oldMessage = await this.prisma.message.findUnique({
+      where: { id },
+      include: MESSAGE_INCLUDE,
+    });
+    if (!oldMessage) throw new NotFoundException("Message not found!");
 
-    const updatedMessage = await this.messageModel
-      .findByIdAndUpdate(id, updateMessageDto, { new: true })
-      .exec();
-    if (!updatedMessage) throw new NotFoundException('Message not found!');
+    const { speakerId, seriesId, specialMeetingId, categoryIds } =
+      await this.resolveRelations(updateMessageDto, oldMessage);
 
-    // If speaker changed, update speaker counts
-    if (
-      updateMessageDto.speaker &&
-      updateMessageDto.speaker !== oldMessage.speaker
-    ) {
-      await Promise.all([
-        this.speakersService.decrementMessageCount(oldMessage.speaker),
-        this.speakersService.syncSpeakersCollection(), // This will create new speaker if needed
-      ]);
+    const speakerChanged = speakerId && speakerId !== oldMessage.speakerId;
+    const seriesChanged =
+      seriesId !== undefined && seriesId !== oldMessage.seriesId;
+    const specialMeetingChanged =
+      specialMeetingId !== undefined &&
+      specialMeetingId !== oldMessage.specialMeetingId;
+
+    const updatedMessage = await this.prisma.message.update({
+      where: { id },
+      data: {
+        title: updateMessageDto.title,
+        speakerId: speakerId,
+        size: updateMessageDto.size,
+        downloadUrl: updateMessageDto.downloadUrl,
+        imageUrl: updateMessageDto.imageUrl,
+        date: updateMessageDto.date,
+        isSeries: updateMessageDto.isSeries,
+        seriesId,
+        specialMeeting: updateMessageDto.specialMeeting,
+        specialMeetingId,
+        description: updateMessageDto.description,
+        duration: updateMessageDto.duration,
+        categories: categoryIds
+          ? {
+              deleteMany: {},
+              create: categoryIds.map((categoryId) => ({ categoryId })),
+            }
+          : undefined,
+      },
+      include: MESSAGE_INCLUDE,
+    });
+
+    if (speakerChanged || seriesChanged || specialMeetingChanged) {
+      await this.cleanupOrphans(oldMessage);
     }
 
-    // Handle special meeting changes
-    if (
-      // Case 1: Special meeting status changed (was special meeting, now not special meeting)
-      (updateMessageDto.specialMeeting === false &&
-        oldMessage.specialMeeting) ||
-      // Case 2: Still a special meeting but special meeting name changed
-      (updateMessageDto.specialMeeting &&
-        oldMessage.specialMeeting &&
-        updateMessageDto.specialMeetingName &&
-        updateMessageDto.specialMeetingName !== oldMessage.specialMeetingName)
-    ) {
-      // Remove from old special meeting
-      await this.specialMeetingsService.decrementMessageCount(
-        oldMessage.specialMeetingName,
-      );
-
-      // If it's still a special meeting with a new name, add to new special meeting
-      if (
-        updateMessageDto.specialMeeting &&
-        updateMessageDto.specialMeetingName
-      ) {
-        await this.specialMeetingsService.incrementMessageCount(
-          updateMessageDto.specialMeetingName,
-        );
-      }
-
-      // Always sync the special meeting collection after changes
-      await this.specialMeetingsService.syncSpecialMeetingCollection();
-    }
-
-    // Handle series changes
-    if (
-      // Case 1: Series status changed (was series, now not series)
-      (updateMessageDto.isSeries === false && oldMessage.isSeries) ||
-      // Case 2: Still a series but series title changed
-      (updateMessageDto.isSeries &&
-        oldMessage.isSeries &&
-        updateMessageDto.seriesTitle &&
-        updateMessageDto.seriesTitle !== oldMessage.seriesTitle)
-    ) {
-      // Remove from old series
-      await this.seriesService.decrementMessageCount(oldMessage.seriesTitle);
-
-      // If it's still a series with a new title, add to new series
-      if (updateMessageDto.isSeries && updateMessageDto.seriesTitle) {
-        await this.seriesService.incrementMessageCount(
-          updateMessageDto.seriesTitle,
-        );
-      }
-
-      // Always sync the series collection after changes
-      await this.seriesService.syncSeriesCollection();
-    }
-    // Case 3: Wasn't a series before, now is a series
-    else if (
-      updateMessageDto.isSeries &&
-      !oldMessage.isSeries &&
-      updateMessageDto.seriesTitle
-    ) {
-      await this.seriesService.incrementMessageCount(
-        updateMessageDto.seriesTitle,
-      );
-      await this.seriesService.syncSeriesCollection();
-    }
-    // Case 4: No change in series status, but always sync to be safe
-    else if (updateMessageDto.isSeries || oldMessage.isSeries) {
-      await this.seriesService.syncSeriesCollection();
-    }
-
-    return updatedMessage;
+    return toMessageDto(updatedMessage);
   }
 
-  async delete(id: string): Promise<Message> {
-    const message = await this.messageModel.findById(id);
-    if (!message) throw new NotFoundException('Message not found!');
+  async delete(id: string) {
+    const message = await this.prisma.message.findUnique({
+      where: { id },
+      include: MESSAGE_INCLUDE,
+    });
+    if (!message) throw new NotFoundException("Message not found!");
 
-    await this.speakersService.decrementMessageCount(message.speaker);
-    if (message.isSeries) {
-      await this.seriesService.decrementMessageCount(message.seriesTitle);
-    }
-    if (message.specialMeeting) {
-      await this.specialMeetingsService.decrementMessageCount(
-        message.specialMeetingName,
-      );
-    }
+    await this.prisma.message.delete({ where: { id } });
+    await this.cleanupOrphans(message);
+    await this.deleteUnusedFiles([message.downloadUrl, message.imageUrl]);
 
-    const deletedMessage = await this.messageModel.findByIdAndDelete(id).exec();
-    if (!deletedMessage) throw new NotFoundException('Message not found!');
-
-    return deletedMessage;
+    return toMessageDto(message);
   }
 
-  async toggleFeatured(id: string): Promise<Message> {
-    const message = await this.messageModel.findById(id);
-    if (!message) throw new NotFoundException('Message not found!');
-
-    // Get current featured status, defaulting to false if undefined
-    const currentlyFeatured = message.featured || false;
-
-    // If we're trying to feature a sermon and it's not already featured
-    if (!currentlyFeatured) {
-      // Count current featured sermons
-      const featuredCount = await this.messageModel.countDocuments({
-        featured: true,
+  /** Removes our R2 files for a deleted message, unless another message
+   *  still links to the same file. A failure here is logged, not thrown: the
+   *  message is already gone, and `npm run cleanup:r2` catches leftovers. */
+  private async deleteUnusedFiles(urls: (string | null)[]) {
+    for (const url of urls) {
+      const key = r2KeyFromUrl(url);
+      if (!url || !key) continue;
+      const stillUsed = await this.prisma.message.count({
+        where: { OR: [{ downloadUrl: url }, { imageUrl: url }] },
       });
+      if (stillUsed > 0) continue;
+      try {
+        await deleteFromR2(key);
+      } catch (err) {
+        this.logger.warn(
+          `Couldn't delete ${key} from R2; npm run cleanup:r2 will catch it.`,
+          err instanceof Error ? err.stack : String(err),
+        );
+      }
+    }
+  }
 
-      // Check if we already have 4 featured sermons
+  async toggleFeatured(id: string) {
+    const message = await this.prisma.message.findUnique({ where: { id } });
+    if (!message) throw new NotFoundException("Message not found!");
+
+    if (!message.featured) {
+      const featuredCount = await this.prisma.message.count({
+        where: { featured: true },
+      });
       if (featuredCount >= 4) {
         throw new BadRequestException(
-          'Maximum of 4 featured sermons allowed. Please unfeature another sermon first.',
+          "Maximum of 4 featured sermons allowed. Please unfeature another sermon first.",
         );
       }
     }
 
-    // Toggle the featured status
-    message.featured = !currentlyFeatured;
-    return message.save();
+    const updated = await this.prisma.message.update({
+      where: { id },
+      data: { featured: !message.featured },
+      include: MESSAGE_INCLUDE,
+    });
+
+    return toMessageDto(updated);
   }
 }

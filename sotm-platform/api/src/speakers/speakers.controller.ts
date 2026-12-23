@@ -1,9 +1,9 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
-import { NameDto } from '../dto/name.dto';
-import { SpeakersService } from './speakers.service';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { Body, Controller, Get, Post, UseGuards } from "@nestjs/common";
+import { NameDto } from "../dto/name.dto";
+import { SpeakersService } from "./speakers.service";
+import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 
-@Controller('speakers')
+@Controller("speakers")
 export class SpeakersController {
   constructor(private readonly speakersService: SpeakersService) {}
 
@@ -17,12 +17,5 @@ export class SpeakersController {
   @Post()
   create(@Body() nameDto: NameDto) {
     return this.speakersService.create(nameDto.name);
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Post('sync')
-  async syncSpeakers() {
-    await this.speakersService.syncSpeakersCollection();
-    return { message: 'Speakers collection synced successfully.' };
   }
 }

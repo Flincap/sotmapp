@@ -16,6 +16,10 @@ const routeNameMap: Record<string, string> = {
   create: "Create Message",
   edit: "Edit Message",
   speakers: "Speakers",
+  series: "Series",
+  categories: "Categories",
+  bulk: "Bulk Upload",
+  "special-meetings": "Special Meetings",
   admins: "Admins",
   createAdmin: "Create Admin",
 };

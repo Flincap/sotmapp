@@ -17,10 +17,9 @@ import {
 } from "@/components/ui/dialog";
 
 interface Admin {
-  _id: string;
+  id: string;
   email: string;
-  isAdmin: boolean;
-  isSuperAdmin: boolean;
+  role: "ADMIN" | "SUPER_ADMIN";
   createdAt: string;
   updatedAt: string;
 }
@@ -40,15 +39,12 @@ export default function AdminsPage() {
         return;
       }
 
-      const response = await axios.get(
-        `${API_URL}/admins`,
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      const response = await axios.get(`${API_URL}/admins`, {
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
+        },
+      });
       setAdmins(response.data);
     } catch (error) {
       if (axios.isAxiosError(error) && error.response) {
@@ -73,7 +69,7 @@ export default function AdminsPage() {
 
   const handleDeleteAdmin = async () => {
     if (!adminToDelete) return;
-    
+
     try {
       const access_token = localStorage.getItem("access_token");
       if (!access_token) {
@@ -81,16 +77,13 @@ export default function AdminsPage() {
         return;
       }
 
-      await axios.delete(
-        `${API_URL}/admins/${adminToDelete}`,
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-      
+      await axios.delete(`${API_URL}/admins/${adminToDelete}`, {
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
       toast.success("Admin deleted successfully");
       fetchAdmins();
     } catch (error) {
@@ -112,7 +105,8 @@ export default function AdminsPage() {
         <DialogHeader>
           <DialogTitle>Confirm Deletion</DialogTitle>
           <DialogDescription>
-            Are you sure you want to delete this admin? This action cannot be undone.
+            Are you sure you want to delete this admin? This action cannot be
+            undone.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -163,12 +157,12 @@ export default function AdminsPage() {
             ) : (
               admins.map((admin) => (
                 <tr
-                  key={admin._id}
+                  key={admin.id}
                   className="border-b text-sm transition-colors hover:bg-muted/50"
                 >
                   <td className="p-2">{admin.email}</td>
                   <td className="p-2">
-                    {admin.isSuperAdmin ? (
+                    {admin.role === "SUPER_ADMIN" ? (
                       <span className="bg-amber-100 text-amber-800 px-2 py-1 rounded-full text-xs">
                         Super Admin
                       </span>
@@ -185,12 +179,12 @@ export default function AdminsPage() {
                     {format(new Date(admin.updatedAt), "MMM d, yyyy HH:mm")}
                   </td>
                   <td className="p-2">
-                    {!admin.isSuperAdmin && (
+                    {admin.role !== "SUPER_ADMIN" && (
                       <Button
                         variant="ghost"
                         size="sm"
                         className="text-red-600 hover:text-red-800 hover:bg-red-100"
-                        onClick={() => openDeleteDialog(admin._id)}
+                        onClick={() => openDeleteDialog(admin.id)}
                       >
                         <Trash2 size={16} />
                       </Button>

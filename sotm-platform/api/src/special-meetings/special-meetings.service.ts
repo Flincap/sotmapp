@@ -1,89 +1,107 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { Message } from '../schemas/message.schema';
-import { SpecialMeeting } from '../schemas/special-meeting.schema';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
+import { cleanName } from "../clean-name";
 
 @Injectable()
-export class SpecialMeetingsService implements OnModuleInit {
-  constructor(
-    @InjectModel(Message.name) private messageModel: Model<Message>,
-    @InjectModel(SpecialMeeting.name)
-    private specialMeetingModel: Model<SpecialMeeting>,
-  ) {}
+export class SpecialMeetingsService {
+  constructor(private prisma: PrismaService) {}
 
-  async onModuleInit() {
-    await this.syncSpecialMeetingCollection();
+  async findAll() {
+    const specialMeetings = await this.prisma.specialMeeting.findMany({
+      orderBy: { name: "asc" },
+      include: { _count: { select: { messages: true } } },
+    });
+    return specialMeetings.map(({ _count, ...meeting }) => ({
+      ...meeting,
+      messageCount: _count.messages,
+    }));
   }
 
-  async syncSpecialMeetingCollection() {
-    await this.specialMeetingModel.deleteMany({ name: null });
-
-    const specialMeetingCounts = await this.messageModel.aggregate([
-      {
-        $match: {
-          specialMeeting: true,
-          $and: [
-            { specialMeetingName: { $exists: true } },
-            { specialMeetingName: { $ne: null } },
-            { specialMeetingName: { $ne: '' } },
-          ],
-        },
+  /** Same name ignoring case and surrounding spaces, so "easter convention "
+   *  and "Easter Convention" are treated as one meeting. */
+  private findByName(name: string, excludeId?: string) {
+    return this.prisma.specialMeeting.findFirst({
+      where: {
+        name: { equals: name, mode: "insensitive" },
+        ...(excludeId ? { id: { not: excludeId } } : {}),
       },
-      {
-        $group: {
-          _id: '$specialMeetingName',
-          count: { $sum: 1 },
-        },
-      },
-    ]);
+    });
+  }
 
-    const operations = specialMeetingCounts.map((count) => ({
-      updateOne: {
-        filter: { name: count._id },
-        update: { $set: { messageCount: count.count } },
-        upsert: true,
-      },
-    }));
+  /** Created on the Special Meetings page; kept even while it has no messages. */
+  async create(rawName: string) {
+    const name = cleanName(rawName);
+    if (await this.findByName(name)) {
+      throw new BadRequestException(
+        "A special meeting with this name already exists",
+      );
+    }
+    return this.prisma.specialMeeting.create({ data: { name, manual: true } });
+  }
 
-    if (operations.length > 0) {
-      await this.specialMeetingModel.bulkWrite(operations);
+  /** Resolves a special-meeting name (from a message DTO) to its id, reusing
+   *  an existing meeting whose name differs only in case or spacing, and
+   *  creating the row on first use. */
+  async findOrCreateByName(rawName: string): Promise<string> {
+    const name = cleanName(rawName);
+    const existing = await this.findByName(name);
+    if (existing) return existing.id;
+    const specialMeeting = await this.prisma.specialMeeting.upsert({
+      where: { name },
+      update: {},
+      create: { name },
+    });
+    return specialMeeting.id;
+  }
+
+  /** Renames a special meeting. If another meeting already has the new name,
+   *  its messages are merged into that one and this meeting is removed, which
+   *  is how a misspelt duplicate gets fixed. */
+  async rename(id: string, rawName: string) {
+    const name = cleanName(rawName);
+
+    const meeting = await this.prisma.specialMeeting.findUnique({
+      where: { id },
+    });
+    if (!meeting) throw new NotFoundException("Special meeting not found");
+    if (meeting.name === name) return { id, name, merged: false };
+
+    const target = await this.findByName(name, id);
+    if (!target) {
+      await this.prisma.specialMeeting.update({
+        where: { id },
+        data: { name },
+      });
+      return { id, name, merged: false };
     }
 
-    const activeSpecialMeetings = specialMeetingCounts.map(
-      (count) => count._id,
-    );
-    await this.specialMeetingModel.deleteMany({
-      $or: [
-        { name: { $nin: activeSpecialMeetings } },
-        { name: null },
-        { name: '' },
-      ],
+    await this.prisma.$transaction([
+      this.prisma.message.updateMany({
+        where: { specialMeetingId: id },
+        data: { specialMeetingId: target.id },
+      }),
+      this.prisma.specialMeeting.delete({ where: { id } }),
+    ]);
+    return { id: target.id, name: target.name, merged: true };
+  }
+
+  /** Only empty meetings can be deleted, so no message loses its meeting. */
+  async delete(id: string) {
+    const meeting = await this.prisma.specialMeeting.findUnique({
+      where: { id },
+      include: { _count: { select: { messages: true } } },
     });
-  }
-
-  async findAll(): Promise<SpecialMeeting[]> {
-    return this.specialMeetingModel.find().sort({ name: 1 }).exec();
-  }
-
-  async incrementMessageCount(specialMeetingName: string): Promise<void> {
-    await this.specialMeetingModel.findOneAndUpdate(
-      { name: specialMeetingName },
-      { $inc: { messageCount: 1 } },
-      { new: true, upsert: true },
-    );
-  }
-
-  async decrementMessageCount(specialMeetingName: string): Promise<void> {
-    await this.specialMeetingModel.findOneAndUpdate(
-      { name: specialMeetingName },
-      { $inc: { messageCount: -1 } },
-      { new: true },
-    );
-
-    await this.specialMeetingModel.deleteOne({
-      name: specialMeetingName,
-      messageCount: { $lte: 0 },
-    });
+    if (!meeting) throw new NotFoundException("Special meeting not found");
+    if (meeting._count.messages > 0) {
+      throw new BadRequestException(
+        "This special meeting still has messages. Move them first, or rename it into another meeting.",
+      );
+    }
+    await this.prisma.specialMeeting.delete({ where: { id } });
+    return { id };
   }
 }

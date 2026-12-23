@@ -11,6 +11,7 @@ import {
   LogOut,
   Users,
   Tag,
+  CalendarDays,
 } from "lucide-react";
 
 import {
@@ -44,12 +45,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               Authorization: `Bearer ${token}`,
               "Content-Type": "application/json",
             },
-          }
+          },
         );
 
         if (response.ok) {
           const data = await response.json();
-          setIsSuperAdmin(data.user.isSuperAdmin || false);
+          setIsSuperAdmin(data.user?.role === "SUPER_ADMIN");
         }
       } catch (error) {
         console.error("Failed to check admin status:", error);
@@ -94,6 +95,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         title: "Categories",
         url: "/admin/messages/categories",
         icon: Tag,
+      },
+      {
+        title: "Special Meetings",
+        url: "/admin/messages/special-meetings",
+        icon: CalendarDays,
       },
       {
         title: "Admins",
@@ -162,7 +168,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       </SidebarMenuSub>
                     ) : null}
                   </SidebarMenuItem>
-                )
+                ),
             )}
 
             {/* Remove the separate Create Admin item since it's now a sub-item */}

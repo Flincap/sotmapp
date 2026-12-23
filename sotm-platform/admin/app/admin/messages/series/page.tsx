@@ -5,29 +5,23 @@ import { useState, useEffect, useCallback } from "react";
 import { Series } from "@/lib/types";
 import axios from "axios";
 import { format } from "date-fns";
-import { RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 export default function SeriesPage() {
   const [series, setSeries] = useState<Series[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const access_token = localStorage.getItem("access_token");
 
   const fetchSeries = useCallback(async () => {
     setIsLoading(true);
 
     try {
-      const response = await axios.get(
-        `${API_URL}/series`,
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      const response = await axios.get(`${API_URL}/series`, {
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+          "Content-Type": "application/json",
+        },
+      });
       setSeries(response.data);
     } catch (error) {
       if (axios.isAxiosError(error) && error.response) {
@@ -41,33 +35,6 @@ export default function SeriesPage() {
     }
   }, [access_token]);
 
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    try {
-      await axios.post(
-        `${API_URL}/series/sync`,
-        {},
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-      await fetchSeries();
-      toast.success("Series list refreshed successfully");
-    } catch (error) {
-      if (axios.isAxiosError(error) && error.response) {
-        toast.error(error.response.data.message || "Failed to refresh series");
-      } else {
-        toast.error("Failed to refresh series");
-      }
-      console.error("Error refreshing series:", error);
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
-
   useEffect(() => {
     if (!access_token) {
       console.error("No auth token found");
@@ -78,24 +45,11 @@ export default function SeriesPage() {
 
   return (
     <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h2 className="text-xl font-bold">Series</h2>
-          <p className="text-muted-foreground">
-            View all series and their message counts
-          </p>
-        </div>
-        <Button
-          onClick={handleRefresh}
-          disabled={isRefreshing}
-          className="flex items-center gap-2"
-        >
-          <RefreshCw
-            size={16}
-            className={`${isRefreshing ? "animate-spin" : ""}`}
-          />
-          {isRefreshing ? "Refreshing..." : "Refresh Series"}
-        </Button>
+      <div className="mb-6">
+        <h2 className="text-xl font-bold">Series</h2>
+        <p className="text-muted-foreground">
+          View all series and their message counts
+        </p>
       </div>
 
       <div className="rounded-md">
@@ -123,7 +77,7 @@ export default function SeriesPage() {
             ) : (
               series.map((series) => (
                 <tr
-                  key={series._id}
+                  key={series.id}
                   className="border-b text-sm transition-colors hover:bg-muted/50"
                 >
                   <td className="p-2">{series.title}</td>

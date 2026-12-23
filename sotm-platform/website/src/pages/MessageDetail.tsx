@@ -20,7 +20,7 @@ export default function MessageDetail() {
   const location = useLocation()
   const passed = (location.state as { message?: ApiMessage } | null)?.message
 
-  const [message, setMessage] = useState<ApiMessage | null>(passed && passed._id === id ? passed : null)
+  const [message, setMessage] = useState<ApiMessage | null>(passed && passed.id === id ? passed : null)
   const [loading, setLoading] = useState(!message)
   const [error, setError] = useState('')
   const [related, setRelated] = useState<ApiMessage[]>([])
@@ -52,7 +52,7 @@ export default function MessageDetail() {
   useEffect(() => {
     const controller = new AbortController()
     fetchMessages(1, {}, { field: 'date', order: 'desc' }, controller.signal)
-      .then((res) => setRelated(res.data.filter((m) => m._id !== id).slice(0, 3)))
+      .then((res) => setRelated(res.data.filter((m) => m.id !== id).slice(0, 3)))
       .catch(() => undefined)
     return () => controller.abort()
   }, [id])
@@ -81,7 +81,7 @@ export default function MessageDetail() {
     )
   }
 
-  const shareUrl = `${SITE_URL}/messages/${message._id}`
+  const shareUrl = `${SITE_URL}/messages/${message.id}`
   const shareText = `${message.title}, ${message.speaker}`
   const meta = [formatDate(message.date), formatDuration(message.duration), message.size].filter(Boolean).join(', ')
   const collection = message.isSeries && message.seriesTitle
@@ -238,8 +238,8 @@ export default function MessageDetail() {
                     <Eyebrow>Keep listening</Eyebrow>
                     <ul className="mt-4 space-y-4">
                       {related.map((m) => (
-                        <li key={m._id}>
-                          <Link to={`/messages/${m._id}`} state={{ message: m }} className="group block">
+                        <li key={m.id}>
+                          <Link to={`/messages/${m.id}`} state={{ message: m }} className="group block">
                             <p className="font-bold leading-snug transition-colors group-hover:text-plum">{m.title}</p>
                             <p className="mt-1 text-sm text-ink-mute">
                               {m.speaker} · {formatDate(m.date)}

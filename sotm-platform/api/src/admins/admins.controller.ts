@@ -6,13 +6,13 @@ import {
   Delete,
   Param,
   UseGuards,
-} from '@nestjs/common';
-import { AdminDto } from '../dto/admin.dto';
-import { AdminsService } from './admins.service';
-import { SuperAdminGuard } from '../auth/super-admin.guard';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+} from "@nestjs/common";
+import { AdminDto } from "../dto/admin.dto";
+import { AdminsService } from "./admins.service";
+import { SuperAdminGuard } from "../auth/super-admin.guard";
+import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 
-@Controller('admins')
+@Controller("admins")
 export class AdminsController {
   constructor(private readonly adminsService: AdminsService) {}
 
@@ -23,14 +23,14 @@ export class AdminsController {
   }
 
   @UseGuards(JwtAuthGuard, SuperAdminGuard)
-  @Post('create')
+  @Post("create")
   async createAdmin(@Body() adminDto: AdminDto) {
     return this.adminsService.createAdmin(adminDto);
   }
 
   @UseGuards(JwtAuthGuard, SuperAdminGuard)
-  @Delete(':id')
-  async deleteAdmin(@Param('id') id: string) {
+  @Delete(":id")
+  async deleteAdmin(@Param("id") id: string) {
     return this.adminsService.deleteAdmin(id);
   }
 }

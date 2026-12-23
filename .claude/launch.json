@@ -1,0 +1,32 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd sotm-platform/api && npm run -s build && ALLOWED_ORIGINS=http://localhost:3002,http://localhost:3003 node -r dotenv/config dist/src/main.js"
+      ],
+      "port": 3001
+    },
+    {
+      "name": "admin",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd sotm-platform/admin && NEXT_PUBLIC_API_URL=http://localhost:3001 npx next dev --turbopack -p 3002"
+      ],
+      "port": 3002
+    },
+    {
+      "name": "website",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd sotm-platform/website && VITE_API_URL=http://localhost:3001 npx vite --port 3003 --strictPort"
+      ],
+      "port": 3003
+    }
+  ]
+}

@@ -29,7 +29,7 @@ export default function MessageCard({ message }: MessageCardProps) {
   return (
     <article className="card group flex h-full flex-col overflow-hidden">
       <Link
-        to={`/messages/${message._id}`}
+        to={`/messages/${message.id}`}
         state={{ message }}
         className="flex flex-col"
         aria-label={`${message.title} by ${message.speaker}`}
@@ -84,7 +84,7 @@ export default function MessageCard({ message }: MessageCardProps) {
           )}
         </button>
         <Link
-          to={`/messages/${message._id}`}
+          to={`/messages/${message.id}`}
           state={{ message }}
           className="font-display text-xs font-semibold text-gold-deep hover:text-gold"
         >

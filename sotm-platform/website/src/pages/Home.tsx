@@ -216,7 +216,7 @@ export default function Home() {
           {latest.length > 0 && (
             <ul className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
               {latest.map((m) => (
-                <li key={m._id}>
+                <li key={m.id}>
                   <MessageCard message={m} />
                 </li>
               ))}

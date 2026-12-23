@@ -1,7 +1,7 @@
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
-import { configureApp } from './app.setup';
-import * as dotenv from 'dotenv';
+import { NestFactory } from "@nestjs/core";
+import { AppModule } from "./app.module";
+import { configureApp } from "./app.setup";
+import * as dotenv from "dotenv";
 dotenv.config();
 
 async function bootstrap() {
@@ -9,4 +9,4 @@ async function bootstrap() {
   configureApp(app);
   await app.listen(process.env.PORT ?? 3001);
 }
-bootstrap();
+void bootstrap();

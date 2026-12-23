@@ -1,10 +1,10 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from "@nestjs/common";
 
 /** Shared configuration applied by both the classic server (main.ts) and the
     Vercel serverless entry (serverless.ts), so behavior never drifts. */
 export function configureApp(app: INestApplication): void {
-  const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '')
-    .split(',')
+  const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? "")
+    .split(",")
     .map((o) => o.trim())
     .filter(Boolean);
   app.enableCors(
@@ -17,11 +17,11 @@ export function configureApp(app: INestApplication): void {
             if (!origin || allowedOrigins.includes(origin)) {
               return callback(null, true);
             }
-            return callback(new Error('Not allowed by CORS'));
+            return callback(new Error("Not allowed by CORS"));
           },
           credentials: true,
         }
-      : { origin: '*' },
+      : { origin: "*" },
   );
   app.useGlobalPipes(
     new ValidationPipe({

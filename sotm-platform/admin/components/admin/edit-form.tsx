@@ -22,10 +22,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { X, RefreshCw } from "lucide-react";
+import { X } from "lucide-react";
+import {
+  AudioUploadField,
+  DownloadUrlField,
+} from "@/components/admin/audio-upload-field";
+import { UnitInput } from "@/components/admin/unit-input";
+import { validateImage } from "@/lib/image-rules";
+import { storedSizeToMb } from "@/lib/upload-audio";
 
 type Speaker = {
-  _id: string;
+  id: string;
   name: string;
   messageCount: number;
 };
@@ -52,6 +59,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
     register,
     handleSubmit,
     watch,
+    trigger,
     reset,
     setValue,
     formState: { errors },
@@ -60,6 +68,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploadingAudio, setIsUploadingAudio] = useState(false);
 
   const [speakers, setSpeakers] = useState<Speaker[]>([]);
   const [isLoadingSpeakers, setIsLoadingSpeakers] = useState(true);
@@ -79,7 +88,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
   const access_token = localStorage.getItem("access_token");
 
   const [specialMeetings, setSpecialMeetings] = useState<
-    { _id: string; name: string }[]
+    { id: string; name: string }[]
   >([]);
   const [isLoadingSpecialMeetings, setIsLoadingSpecialMeetings] =
     useState(true);
@@ -88,62 +97,22 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
   const [showNewSpecialMeetingInput, setShowNewSpecialMeetingInput] =
     useState(false);
 
-  const [categories, setCategories] = useState<{ _id: string; name: string }[]>(
-    []
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>(
+    [],
   );
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-
-  // Add this function to refresh categories
-  const refreshCategories = async () => {
-    try {
-      setIsLoadingCategories(true);
-
-      // Call the sync endpoint
-      await axios.post(
-        `${API_URL}/categories/sync`,
-        {},
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
-      // Fetch the updated categories
-      const response = await axios.get(
-        `${API_URL}/categories`,
-        {
-          headers: {
-            Authorization: `Bearer ${access_token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-      setCategories(response.data);
-      toast.success("Categories refreshed successfully");
-    } catch (error) {
-      console.error("Error refreshing categories:", error);
-      toast.error("Failed to refresh categories");
-    } finally {
-      setIsLoadingCategories(false);
-    }
-  };
 
   useEffect(() => {
     async function fetchSpeakers() {
       try {
         setIsLoadingSpeakers(true);
-        const response = await axios.get(
-          `${API_URL}/speakers`,
-          {
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
+        const response = await axios.get(`${API_URL}/speakers`, {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
+        });
         setSpeakers(response.data);
       } catch (error) {
         console.error("Error fetching speakers:", error);
@@ -153,22 +122,19 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
       }
     }
 
-    fetchSpeakers();
+    void fetchSpeakers();
   }, [access_token]);
 
   useEffect(() => {
     async function fetchSeries() {
       try {
         setIsLoadingSeries(true);
-        const response = await axios.get(
-          `${API_URL}/series`,
-          {
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
+        const response = await axios.get(`${API_URL}/series`, {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
+        });
         setSeries(response.data);
       } catch (error) {
         console.error("Error fetching series:", error);
@@ -179,22 +145,19 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
     }
 
     if (isSeries) {
-      fetchSeries();
+      void fetchSeries();
     }
   }, [isSeries, access_token]);
 
   useEffect(() => {
     async function fetchMessage() {
       try {
-        const response = await axios.get(
-          `${API_URL}/messages/${messageId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
+        const response = await axios.get(`${API_URL}/messages/${messageId}`, {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
+        });
         const message: Message = response.data;
 
         // Format the date for the input
@@ -211,9 +174,9 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
           "category",
           Array.isArray(message.category)
             ? message.category.join(", ")
-            : message.category
+            : message.category,
         );
-        setValue("size", message.size || "");
+        setValue("size", storedSizeToMb(message.size));
         setValue("downloadUrl", message.downloadUrl);
         setValue("duration", message.duration || 0);
 
@@ -256,22 +219,19 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
       }
     }
 
-    fetchMessage();
+    void fetchMessage();
   }, [messageId, setValue, access_token]);
 
   useEffect(() => {
     async function fetchSpecialMeetings() {
       try {
         setIsLoadingSpecialMeetings(true);
-        const response = await axios.get(
-          `${API_URL}/special-meetings`,
-          {
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
+        const response = await axios.get(`${API_URL}/special-meetings`, {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
+        });
         setSpecialMeetings(response.data);
       } catch (error) {
         console.error("Error fetching special meetings:", error);
@@ -282,7 +242,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
     }
 
     if (specialMeeting) {
-      fetchSpecialMeetings();
+      void fetchSpecialMeetings();
     }
   }, [specialMeeting, access_token]);
 
@@ -290,15 +250,12 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
     async function fetchCategories() {
       try {
         setIsLoadingCategories(true);
-        const response = await axios.get(
-          `${API_URL}/categories`,
-          {
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
+        const response = await axios.get(`${API_URL}/categories`, {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+          },
+        });
         setCategories(response.data);
       } catch (error) {
         console.error("Error fetching categories:", error);
@@ -308,7 +265,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
       }
     }
 
-    fetchCategories();
+    void fetchCategories();
   }, [access_token]);
 
   function handleSpeakerChange(value: string) {
@@ -356,7 +313,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
 
   function removeCategory(categoryToRemove: string) {
     const newSelectedCategories = selectedCategories.filter(
-      (category) => category !== categoryToRemove
+      (category) => category !== categoryToRemove,
     );
     setSelectedCategories(newSelectedCategories);
     setValue("category", newSelectedCategories.join(", "));
@@ -381,7 +338,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
       formData.append("isSeries", JSON.stringify(Boolean(data.isSeries)));
       formData.append(
         "specialMeeting",
-        JSON.stringify(Boolean(data.specialMeeting))
+        JSON.stringify(Boolean(data.specialMeeting)),
       );
 
       if (data.isSeries && data.seriesTitle) {
@@ -397,7 +354,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
       }
 
       if (data.size) {
-        formData.append("size", data.size);
+        formData.append("size", `${data.size} MB`);
       }
 
       formData.append("duration", JSON.stringify(Number(data.duration)));
@@ -413,7 +370,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
             Authorization: `Bearer ${access_token}`,
             "Content-Type": "multipart/form-data",
           },
-        }
+        },
       );
 
       if (response.status === 200) {
@@ -483,7 +440,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
                     <SelectGroup>
                       <SelectLabel>Speakers</SelectLabel>
                       {speakers.map((speaker) => (
-                        <SelectItem key={speaker._id} value={speaker.name}>
+                        <SelectItem key={speaker.id} value={speaker.name}>
                           {speaker.name}
                         </SelectItem>
                       ))}
@@ -540,26 +497,9 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
         </div>
 
         <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <Label htmlFor="category">Categories</Label>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={refreshCategories}
-              disabled={isLoadingCategories}
-              className="text-xs flex items-center gap-1"
-            >
-              <RefreshCw
-                size={12}
-                className={isLoadingCategories ? "animate-spin" : ""}
-              />
-              {isLoadingCategories ? "Refreshing..." : "Sync Categories"}
-            </Button>
-          </div>
+          <Label htmlFor="category">Categories</Label>
           <p className="text-xs text-muted-foreground italic">
-            Select up to 3 categories. Use &quot;Sync Categories&quot; to update
-            the list if you&apos;ve recently added new categories.
+            Select up to 3 categories.
           </p>
 
           {isLoadingCategories ? (
@@ -602,7 +542,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
                     <SelectLabel>Categories</SelectLabel>
                     {categories.map((category) => (
                       <SelectItem
-                        key={category._id}
+                        key={category.id}
                         value={category.name}
                         disabled={selectedCategories.includes(category.name)}
                       >
@@ -640,17 +580,33 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
         </div>
 
         <div className="space-y-2">
+          <Label>Replace audio (optional)</Label>
+          <AudioUploadField
+            onUploadingChange={setIsUploadingAudio}
+            onUploaded={(url, size) => {
+              setValue("downloadUrl", url, { shouldValidate: true });
+              setValue("size", size);
+            }}
+          />
+        </div>
+
+        <div className="space-y-2">
           <Label htmlFor="size">Size (optional)</Label>
-          <p className="text-xs text-muted-foreground italic">E.g., 25 MB</p>
-          <Input id="size" {...register("size")} />
+          <UnitInput
+            id="size"
+            unit="MB"
+            step="0.1"
+            min="0"
+            {...register("size")}
+          />
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="downloadUrl">Download URL</Label>
-          <Input
-            id="downloadUrl"
-            {...register("downloadUrl", {
-              required: "Download URL is required",
+          <DownloadUrlField
+            value={watch("downloadUrl")}
+            inputProps={register("downloadUrl", {
+              required: "Upload the audio first",
             })}
           />
           {errors.downloadUrl && (
@@ -666,7 +622,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
             id="image"
             type="file"
             accept="image/*"
-            {...register("image", { required: "Image is required" })}
+            {...register("image")}
           />
           {errors.image && (
             <p className="text-xs text-destructive italic">
@@ -676,7 +632,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
         </div> */}
 
         <div className="space-y-2">
-          <Label htmlFor="image">Image</Label>
+          <Label htmlFor="image">Image (optional)</Label>
           {currentImageUrl && (
             <div className="mb-2">
               <p className="text-sm text-muted-foreground mb-2">
@@ -690,14 +646,15 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
           <p className="text-xs text-muted-foreground italic">
             {currentImageUrl
               ? "Upload a new image only if you want to replace the current one"
-              : "Upload an image for this message"}
+              : "Add an image for this message if you have one"}
           </p>
           <Input
             id="image"
             type="file"
             accept="image/*"
             {...register("image", {
-              required: currentImageUrl ? false : "Image is required",
+              validate: validateImage,
+              onChange: () => void trigger("image"),
             })}
           />
           {errors.image && (
@@ -739,7 +696,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
                     <SelectGroup>
                       <SelectLabel>Series</SelectLabel>
                       {series.map((series) => (
-                        <SelectItem key={series._id} value={series.title}>
+                        <SelectItem key={series.id} value={series.title}>
                           {series.title}
                         </SelectItem>
                       ))}
@@ -814,7 +771,7 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
                     <SelectGroup>
                       <SelectLabel>Special Meetings</SelectLabel>
                       {specialMeetings.map((meeting) => (
-                        <SelectItem key={meeting._id} value={meeting.name}>
+                        <SelectItem key={meeting.id} value={meeting.name}>
                           {meeting.name}
                         </SelectItem>
                       ))}
@@ -858,10 +815,12 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
         )}
 
         <div className="space-y-2">
-          <Label htmlFor="duration">Duration (in minutes)</Label>
-          <Input
+          <Label htmlFor="duration">Duration</Label>
+          <UnitInput
             id="duration"
-            type="number"
+            unit="minutes"
+            step="1"
+            min="1"
             {...register("duration", {
               required: "Duration is required",
               valueAsNumber: true,
@@ -875,8 +834,16 @@ export function EditMessageForm({ messageId }: { messageId: string }) {
         </div>
 
         <div className="flex space-x-4">
-          <Button type="submit" disabled={isSubmitting} className="flex-1">
-            {isSubmitting ? "Saving..." : "Save Changes"}
+          <Button
+            type="submit"
+            disabled={isSubmitting || isUploadingAudio}
+            className="flex-1"
+          >
+            {isUploadingAudio
+              ? "Waiting for audio upload..."
+              : isSubmitting
+                ? "Saving..."
+                : "Save Changes"}
           </Button>
           <Button
             type="button"
