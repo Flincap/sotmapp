@@ -17,6 +17,9 @@ jobs:
           username: ${{ secrets.SSH_USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
+            # Stop at the first failure, so a failed build or migration never
+            # restarts the API.
+            set -e
             cd ${{ secrets.SSH_API_DIR }}
             git pull origin main
             npm ci
