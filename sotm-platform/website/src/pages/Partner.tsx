@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import Seo from '../components/Seo'
-import Eyebrow from '../components/Eyebrow'
 import Reveal from '../components/Reveal'
 import PageHeader from '../components/PageHeader'
 import { CONTACT_EMAIL } from '../data'
@@ -8,7 +7,7 @@ import { CONTACT_EMAIL } from '../data'
 const PARTNER_WORKS = [
   {
     title: 'Spreading the Word',
-    body: 'Partners put teaching into hands and homes — messages, broadcasts and over 650,000 free copies of The Leverage devotional across the nations.',
+    body: 'Partners put teaching into hands and homes: messages, broadcasts and over 650,000 free copies of The Leverage devotional across the nations.',
   },
   {
     title: 'Missions & outreach',
@@ -32,25 +31,25 @@ export default function Partner() {
     <>
       <Seo
         title="Partner with SOTM"
-        description="Partnership with Segun Obadje Teaching Ministries — spreading the Word, funding missions and media, and sharing in the reward of souls won across the nations."
+        description="Partnership with Segun Obadje Teaching Ministries, spreading the Word, funding missions and media, and sharing in the reward of souls won across the nations."
       />
 
       <PageHeader
-        eyebrow="Partnership"
-        title="Go where you cannot go. Reach who you cannot reach."
-        lede="Partnership with a teaching ministry is a covenant of shared assignment — your seed and prayers carry the Word to the nations, and you share in the reward of every life it touches."
+        title="Partner with us"
+        lede="Your prayers and giving help take the Word to the nations, and you share in the reward."
+        photo={{ name: 'desk-smiling', alt: 'Apostle Segun Obadje at his desk' }}
       />
 
       {/* What partnership does */}
       <section className="bg-parchment">
         <div className="container-site py-16">
           <Reveal>
-            <Eyebrow>What your partnership does</Eyebrow>
+            <h2 className="text-3xl font-extrabold">What your partnership does</h2>
           </Reveal>
-          <ul className="mt-8 grid gap-6 md:grid-cols-3">
+          <ul className="mt-8 grid gap-10 md:grid-cols-3">
             {PARTNER_WORKS.map((item, i) => (
-              <Reveal as="li" key={item.title} delay={(i % 3) as 0 | 1 | 2} className="card p-7">
-                <h2 className="text-xl font-bold">{item.title}</h2>
+              <Reveal as="li" key={item.title} delay={(i % 3) as 0 | 1 | 2} className="border-t border-ink/20 pt-5">
+                <h3 className="text-xl font-bold">{item.title}</h3>
                 <p className="mt-3 text-ink/80">{item.body}</p>
               </Reveal>
             ))}
@@ -62,22 +61,19 @@ export default function Partner() {
       <section className="bg-white">
         <div className="container-site grid gap-12 py-16 lg:grid-cols-2 lg:items-center">
           <Reveal>
-            <Eyebrow>Partnership benefits</Eyebrow>
-            <h2 className="mt-4 text-3xl font-extrabold sm:text-4xl">What partners receive</h2>
-            <ul className="mt-6 space-y-4">
+            <h2 className="text-3xl font-extrabold sm:text-4xl">What partners receive</h2>
+            <ul className="mt-6 list-disc space-y-3 pl-5 marker:text-gold">
               {BENEFITS.map((benefit) => (
-                <li key={benefit} className="flex gap-3 text-lg text-ink/80">
-                  <span aria-hidden="true" className="mt-2 block h-[3px] w-6 shrink-0 bg-gold" />
-                  <span>{benefit}</span>
+                <li key={benefit} className="text-lg text-ink/80">
+                  {benefit}
                 </li>
               ))}
             </ul>
           </Reveal>
-          <Reveal delay={1} className="card bg-ink p-10 text-parchment">
-            <Eyebrow dark>Become a partner</Eyebrow>
-            <h2 className="mt-4 text-2xl font-extrabold">Start today</h2>
+          <Reveal delay={1} className="rounded-sm bg-ink p-8 sm:p-10 text-parchment">
+            <h2 className="text-2xl font-extrabold">Become a partner</h2>
             <p className="mt-4 text-parchment/80">
-              Give your first partnership seed through any of the ministry accounts, then email{' '}
+              Give online or through any of the ministry accounts, then email{' '}
               <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold text-gold-bright underline">
                 {CONTACT_EMAIL}
               </a>{' '}

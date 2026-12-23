@@ -4,6 +4,7 @@ import Header from './components/Header'
 import Footer from './components/Footer'
 import Home from './pages/Home'
 import About from './pages/About'
+import Daily from './pages/Daily'
 import Messages from './pages/Messages'
 import MessageDetail from './pages/MessageDetail'
 import Platforms from './pages/Platforms'
@@ -31,6 +32,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
+          <Route path="/daily" element={<Daily />} />
           <Route path="/messages" element={<Messages />} />
           <Route path="/messages/:id" element={<MessageDetail />} />
           <Route path="/platforms" element={<Platforms />} />

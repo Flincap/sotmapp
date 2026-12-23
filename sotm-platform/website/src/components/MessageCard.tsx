@@ -8,7 +8,7 @@ interface MessageCardProps {
 }
 
 /** One sermon in the library grid. The link and the download button are
-    siblings — never nested — so keyboard and screen-reader navigation
+    siblings, never nested, so keyboard and screen-reader navigation
     stay valid. */
 export default function MessageCard({ message }: MessageCardProps) {
   const [downloading, setDownloading] = useState(false)
@@ -24,7 +24,7 @@ export default function MessageCard({ message }: MessageCardProps) {
 
   const meta = [formatDate(message.date), formatDuration(message.duration), message.size]
     .filter(Boolean)
-    .join(' · ')
+    .join(', ')
 
   return (
     <article className="card group flex h-full flex-col overflow-hidden">
@@ -56,7 +56,7 @@ export default function MessageCard({ message }: MessageCardProps) {
             {message.title}
           </h3>
           <p className="mt-2 text-sm text-ink-mute">{message.speaker}</p>
-          {meta && <p className="mt-2 text-xs uppercase tracking-wider text-ink-mute">{meta}</p>}
+          {meta && <p className="mt-2 text-xs text-ink-mute">{meta}</p>}
           {message.description && (
             <p className="mt-3 line-clamp-2 text-sm text-ink/75">{message.description}</p>
           )}
@@ -86,7 +86,7 @@ export default function MessageCard({ message }: MessageCardProps) {
         <Link
           to={`/messages/${message._id}`}
           state={{ message }}
-          className="font-display text-xs font-semibold uppercase tracking-wider text-gold-deep hover:text-gold"
+          className="font-display text-xs font-semibold text-gold-deep hover:text-gold"
         >
           Details →
         </Link>

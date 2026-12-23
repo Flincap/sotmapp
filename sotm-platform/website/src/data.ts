@@ -15,14 +15,14 @@ export const SITE_NAME = 'Segun Obadje Teaching Ministries'
 export const SITE_SHORT = 'SOTM'
 
 export const SITE_DESCRIPTION =
-  'Segun Obadje Teaching Ministries (SOTM) — an apostolic and prophetic teaching ministry taking the Gospel of Christ to the nations, revealing the healing and miracle power of Jesus.'
+  'Segun Obadje Teaching Ministries (SOTM) is an apostolic and prophetic teaching ministry taking the Gospel of Christ to the nations, revealing the healing and miracle power of Jesus.'
 
 /* ---------- Contact ---------- */
 
-// TODO: replace with the real ministry email and prayer line
+// Ministry email confirmed 23 December 2026. Prayer line still to come.
 export const CONTACT_EMAIL = 'info@segunobadje.org'
-export const PRAYER_LINE_PHONE: string = '' // e.g. '+234 800 000 0000' — hidden until filled
-export const PRAYER_LINE_EMAIL: string = '' // e.g. 'prayer@segunobadje.org' — hidden until filled
+export const PRAYER_LINE_PHONE: string = '' // e.g. '+234 800 000 0000', hidden until filled
+export const PRAYER_LINE_EMAIL: string = '' // e.g. 'prayer@segunobadje.org', hidden until filled
 
 // Optional form endpoint (e.g. Formspree: 'https://formspree.io/f/xxxxxxx').
 // Leave empty and the Contact page shows "Send us an email" buttons instead,
@@ -31,28 +31,108 @@ export const FORM_ENDPOINT: string = ''
 
 /* ---------- External links ---------- */
 
-export const LINKS: Record<'glt'|'sotmUK'|'sotmNA'|'bookstore'|'leverageWhatsApp'|'leverageTelegram'|'morningDewMixlr'|'morningDewYouTube'|'onlineGiving', string> = {
-  glt: '#', // TODO: God's Love Tabernacle (GLT) website URL
+export const LINKS = {
+  glt: 'https://www.glt.church',
   sotmUK: 'https://sotmuk.org',
   sotmNA: 'https://sotmna.org',
-  bookstore: 'https://books.segunobadje.org',
+  bookstore: 'https://books.segunobadje.org/shop/',
+  booksAmazon: 'https://www.amazon.com/Books-Segun-Obadje/s?rh=n:283155,p_27:Segun%2BObadje',
+  booksSelar: 'https://selar.com/m/SOTMBOOKS',
+  booksWhatsApp: 'https://wa.me/2347033613762',
   leverageWhatsApp: 'https://bit.ly/WhatsAppLeverageDevotional',
   leverageTelegram: 'https://t.me/LeverageDevotional',
-  morningDewMixlr: '', // TODO: Mixlr link for Morning Dew — hidden until filled
-  morningDewYouTube: '', // TODO: YouTube link for Morning Dew — hidden until filled
-  onlineGiving: '', // TODO: online giving link — the Give page shows a note until filled
+  bibleApp: 'https://www.bible.com/organizations/3ea423bd-4b17-4c7e-b01b-1ef9b59ed254',
+  youtube: 'https://www.youtube.com/@segunobadje',
+  morningDewMixlr: 'https://mixlr.com/pastor-segun-obadje',
+  morningDewYouTube: 'https://www.youtube.com/@segunobadje/streams',
+  morningDewTestimonies: 'https://t.me/officialmorningdew',
+  spotify: 'https://open.spotify.com/show/1VIUzwf90hcsVHJ9oBjIe7',
+  applePodcasts: 'https://podcasts.apple.com/ng/podcast/apostle-segun-obadje-ph-d/id1872027528',
+  onlineGiving: 'https://paystack.com/pay/partnersaccount',
 }
+
+/* ---------- Morning Dew ----------
+   Time as printed on the current Morning Dew flyer and in the daily Leverage
+   posts: Mondays to Fridays, 6:00am to 6:30am Nigerian time (WAT). */
+
+export const MORNING_DEW = {
+  startHourWat: 6,
+  minutes: 30,
+  timeLabel: '6:00am WAT',
+  scheduleLabel: 'Mondays to Fridays, 6:00am to 6:30am Nigerian time (WAT)',
+  playlistId: 'PLAbiJDbINw7yAEWvqDMvNNsmqMVAcgsQf',
+}
+
+/* ---------- Teaching series on YouTube ---------- */
+
+export interface TeachingSeries {
+  title: string
+  description: string
+  url: string
+  /** A YouTube video id, used for the picture */
+  videoId: string
+}
+
+export const TEACHING_SERIES: TeachingSeries[] = [
+  {
+    title: 'Walking in the Light',
+    description: 'Dynamics of the Spirit School of Ministry (DOSSOM) 2026',
+    url: 'https://www.youtube.com/playlist?list=PLBuQk8x8vbUc',
+    videoId: 'dmsnctGFSXM',
+  },
+  {
+    title: 'The Move of the Spirit',
+    description: 'Dynamics of the Spirit School of Ministry (DOSSOM) 2025',
+    url: 'https://www.youtube.com/playlist?list=PLAbiJDbINw7wYZGWGqT83QO7FmfrhMRui',
+    videoId: 'efhDkiJ4LCo',
+  },
+  {
+    title: 'Online Mega Crusade',
+    description: 'Healing, miracles and the preaching of the Gospel',
+    url: 'https://www.youtube.com/playlist?list=PLAbiJDbINw7y2AfcFDJwIJoDdqdJVjKl7',
+    videoId: '63vZVI2BAlw',
+  },
+]
+
+/* ---------- Bible reading plans on the YouVersion Bible App ---------- */
+
+const PLAN = 'https://www.bible.com/reading-plans/'
+export const BIBLE_PLANS: { title: string; url: string }[] = [
+  { title: 'The Believer’s Identity', url: `${PLAN}80070-the-believers-identity` },
+  { title: 'How to Be Led by the Holy Spirit', url: `${PLAN}79194-how-to-be-led-by-the-holy-spirit` },
+  { title: 'The Ladder of Christian Virtue', url: `${PLAN}82123-the-ladder-of-christian-virtue` },
+  { title: 'A Season of Grace and Love', url: `${PLAN}80247-a-season-of-grace-and-love` },
+  { title: 'Becoming by Grace', url: `${PLAN}75365-becoming-by-grace` },
+  { title: 'What to Do in a Crisis', url: `${PLAN}77739-what-to-do-in-a-crisis` },
+  { title: 'Life Lessons From the Bible', url: `${PLAN}79833-life-lessons-from-the-bible` },
+]
+
+/* ---------- Photos (files are in /public/images/photos) ---------- */
+
+export type PhotoName =
+  | 'segun-and-funke-obadje'
+  | 'preaching-open-hand'
+  | 'preaching-with-notes'
+  | 'portrait-arms-folded'
+  | 'portrait-wide'
+  | 'desk-thinking'
+  | 'writing'
+  | 'writing-smiling'
+  | 'desk-smiling'
+  | 'standing-navy'
+  | 'portrait-close'
+  | 'portrait-grey-suit'
 
 /* ---------- Socials (icons stay hidden until a URL is pasted in) ---------- */
 
-export const SOCIALS: { name: 'YouTube' | 'Instagram' | 'Facebook' | 'X' | 'Telegram' | 'Spotify'; url: string }[] = [
-  { name: 'YouTube', url: '' }, // TODO
-  { name: 'Instagram', url: '' }, // TODO
-  { name: 'Facebook', url: '' }, // TODO
-  { name: 'X', url: '' }, // TODO
-  { name: 'Telegram', url: '' }, // TODO
-  { name: 'Spotify', url: '' }, // TODO: Bible Truths on Air podcast
+export const SOCIALS: { name: 'Instagram' | 'X' | 'YouTube' | 'Telegram'; url: string }[] = [
+  { name: 'Instagram', url: 'https://www.instagram.com/officialpastorsegunobadje/' },
+  { name: 'X', url: 'https://x.com/PstSegunObadje' },
+  { name: 'YouTube', url: LINKS.youtube },
+  { name: 'Telegram', url: LINKS.leverageTelegram },
 ]
+
+export const MINISTRY_INSTAGRAM = 'https://www.instagram.com/sotmonline/'
 
 /* ---------- Giving details ---------- */
 
@@ -88,7 +168,7 @@ export const GIVING: BankAccount[] = [
     bank: 'Lloyds Bank',
     accountName: 'Segun Obadje Teaching Ministries, Ltd.',
     accountNumber: '68647663',
-    extra: 'Sort code: 30-99-50 · Reference: SOTM Partnership',
+    extra: 'Sort code: 30-99-50. Reference: SOTM Partnership',
   },
 ]
 
@@ -98,90 +178,236 @@ export const ZELLE_PAYPAL_EMAIL = 'sotmamerica@gmail.com'
 
 export const VISION =
   'Taking the entire Gospel of Christ to the ends of the world from coast to coast, revealing the healing and miracle presence and power of Jesus Christ, and making disciples of all nations of the world.'
-export const VISION_REF = 'Matthew 28:18–20 · Mark 16:15–20'
+export const VISION_REF = 'Matthew 28:18–20 and Mark 16:15–20'
 
 export const MISSION = "Manifesting God's Kingdom life, power and glory."
 export const MISSION_REF = 'Colossians 1:13–14'
 
 /* ---------- Messages library ----------
-   The message library is now LIVE — powered by the SOTM sermon-library API
+   The message library is now LIVE, powered by the SOTM sermon-library API
    (see src/lib/api.ts and the /api folder in this repo). Messages, series,
    ministers and categories are managed in the admin panel (/admin folder)
    and audio files are hosted on OneDrive for direct download. Nothing to
    edit here anymore. */
 
 /* ---------- Books ----------
-   coverImage: TODO per book — e.g. '/images/books/zoe.webp'. Until then a
-   marked cover placeholder renders. link: defaults to the bookstore. */
+   Covers are in /public/images/books. Each format opens its own page in the
+   bookstore. The first six show on the Home page, so put the ones you want to
+   push at the top. */
 
 export interface Book {
   title: string
   author: string
   blurb: string
-  link?: string
-  coverImage?: string
+  coverImage: string
+  formats: { label: 'Paperback' | 'Hardcover' | 'E-book' | 'Free e-book'; url: string }[]
 }
+
+const SHOP = 'https://books.segunobadje.org/product/'
 
 export const BOOKS: Book[] = [
   {
     title: 'The Power of the Blessing',
     author: 'Apostle Segun Obadje',
-    blurb: 'Understanding the empowerment that turns labour into fruitfulness and struggle into rest.',
+    blurb: 'Follows the blessing from Adam to Abraham to Christ, and shows how to walk in it.',
+    coverImage: '/images/books/the-power-of-the-blessing.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}the-power-of-the-blessing/` },
+      { label: 'E-book', url: `${SHOP}the-power-of-the-blessing-ebook/` },
+    ],
   },
   {
-    title: 'ZOE',
+    title: 'ZOE: Realities of the Divine Life',
     author: 'Apostle Segun Obadje',
-    blurb: 'The God-kind of life — what it is, how you received it, and how to live from it daily.',
+    blurb: 'The God kind of life: what it is, where it comes from and how to live from it.',
+    coverImage: '/images/books/zoe.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}zoe-realities-of-the-divine-life/` },
+      { label: 'E-book', url: `${SHOP}zoe-realities-of-the-divine-life-ebook/` },
+    ],
   },
   {
     title: 'Realities of the New Man in Christ',
     author: 'Apostle Segun Obadje',
-    blurb: 'A scriptural unveiling of who you became in Christ and what now belongs to you.',
-  },
-  {
-    title: 'The Covenant Power of the Blood of Jesus',
-    author: 'Apostle Segun Obadje',
-    blurb: 'What the blood purchased, sealed and still speaks — and how to plead its full benefit.',
-  },
-  {
-    title: 'Biblical Keys to Protection',
-    author: 'Apostle Segun Obadje',
-    blurb: 'God’s covenant of safety and how to dwell in the secret place of the Most High.',
-  },
-  {
-    title: 'Biblical Laws of Productivity',
-    author: 'Apostle Segun Obadje',
-    blurb: 'Kingdom principles that govern increase, fruitfulness and lasting results.',
-  },
-  {
-    title: 'Dominion over the Spirit of Jezebel',
-    author: 'Apostle Segun Obadje',
-    blurb: 'Recognising and overcoming the seducing, controlling spirit at war with God’s order.',
+    blurb: 'Who you became when you were born again, and what now belongs to you.',
+    coverImage: '/images/books/realities-of-the-new-man-in-christ.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}realities-of-the-new-man-in-christ-2/` },
+      { label: 'Hardcover', url: `${SHOP}realities-of-the-new-man-in-christ-hardcover/` },
+      { label: 'E-book', url: `${SHOP}realities-of-the-new-man-in-christ-e-book/` },
+    ],
   },
   {
     title: 'The Hidden Man of the Heart',
     author: 'Apostle Segun Obadje',
-    blurb: 'The inner man — the real you — and how to nourish, train and release him.',
+    blurb: 'How to feed, train and strengthen the human spirit.',
+    coverImage: '/images/books/the-hidden-man-of-the-heart.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}the-hidden-man-of-the-heart/` },
+      { label: 'E-book', url: `${SHOP}the-hidden-man-of-the-heart-developing-the-human-spirit-ebook/` },
+    ],
+  },
+  {
+    title: 'Dominion over the Spirit of Jezebel',
+    author: 'Apostle Segun Obadje',
+    blurb: 'A biblical and practical guide for pastors, leaders and intercessors.',
+    coverImage: '/images/books/dominion-over-the-spirit-of-jezebel.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}dominion-over-the-spirit-of-jezebel/` },
+      { label: 'E-book', url: `${SHOP}dominion-over-the-spirit-of-jezebel-ebook/` },
+    ],
+  },
+  {
+    title: 'Biblical Laws of Productivity',
+    author: 'Apostle Segun Obadje',
+    blurb: 'The laws God built into creation for work, rest, faithfulness and stewardship.',
+    coverImage: '/images/books/biblical-laws-of-productivity.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}biblical-laws-of-productivity/` },
+      { label: 'E-book', url: `${SHOP}biblical-laws-of-productivity-ebook/` },
+    ],
+  },
+  {
+    title: 'Biblical Keys to Protection',
+    author: 'Apostle Segun Obadje',
+    blurb: 'A scriptural case for living free from fear, drawn from the Psalms, Isaiah and Paul.',
+    coverImage: '/images/books/biblical-keys-to-protection.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}biblical-keys-to-protection/` },
+      { label: 'E-book', url: `${SHOP}biblical-keys-to-protection-ebook/` },
+    ],
+  },
+  {
+    title: 'The Covenant Power of the Blood of Jesus',
+    author: 'Apostle Segun Obadje',
+    blurb: 'What the blood of Jesus purchased, and the covenant standing it gives the believer.',
+    coverImage: '/images/books/the-covenant-power-of-the-blood-of-jesus.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}the-covenant-power-of-the-blood-of-jesus-2/` },
+      { label: 'Hardcover', url: `${SHOP}the-covenant-power-of-the-blood-of-jesus-hardcover/` },
+      { label: 'E-book', url: `${SHOP}the-covenant-power-of-the-blood-of-jesus-e-book/` },
+    ],
   },
   {
     title: 'The Business of Soul Winning',
     author: 'Apostle Segun Obadje',
-    blurb: 'The heartbeat of God and the assignment of every believer, made plain and practical.',
+    blurb: 'The basics and dynamics of evangelism, for every believer.',
+    coverImage: '/images/books/the-business-of-soul-winning.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}the-business-of-soul-winning-understanding-the-basics-and-dynamics-of-evangelism/` },
+      { label: 'E-book', url: `${SHOP}the-business-of-soul-winning-e-book/` },
+    ],
+  },
+  {
+    title: '5Ms of Ministry',
+    author: 'Apostle Segun Obadje',
+    blurb: 'For ministers who want to go beyond passion and finish well.',
+    coverImage: '/images/books/5ms-of-ministry.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}5ms-of-ministry/` },
+      { label: 'E-book', url: `${SHOP}5ms-of-ministry-e-copy/` },
+    ],
+  },
+  {
+    title: 'Your Authority in Christ',
+    author: 'Apostle Segun Obadje',
+    blurb: 'Authority begins with knowing who you are in Christ Jesus.',
+    coverImage: '/images/books/your-authority-in-christ.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}your-authority-in-christ-paperback/` },
+      { label: 'Hardcover', url: `${SHOP}your-authority-in-christ/` },
+      { label: 'E-book', url: `${SHOP}your-authority-in-christ-e-book/` },
+    ],
+  },
+  {
+    title: 'Living by the Word',
+    author: 'Apostle Segun Obadje',
+    blurb: 'How to feed on the Word, grow by it and build your life on it.',
+    coverImage: '/images/books/living-by-the-word.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}living-by-the-word/` },
+      { label: 'Hardcover', url: `${SHOP}living-by-the-word-hardcover/` },
+      { label: 'E-book', url: `${SHOP}living-by-the-word-e-book/` },
+    ],
+  },
+  {
+    title: 'Walking in the Light of Life',
+    author: 'Apostle Segun Obadje',
+    blurb: 'The life of God in the believer, and how to walk in its light.',
+    coverImage: '/images/books/walking-in-the-light-of-life.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}walking-in-the-light-of-life/` },
+      { label: 'E-book', url: `${SHOP}walking-in-the-light-of-life-e-book/` },
+    ],
+  },
+  {
+    title: '25 Life-Transforming Instructions',
+    author: 'Apostle Segun Obadje',
+    blurb: 'Twenty-five keys to success and purpose, first taught in a live mentoring session.',
+    coverImage: '/images/books/25-life-transforming-instructions.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}25-life-transforming-instructions/` },
+      { label: 'E-book', url: `${SHOP}25-life-transforming-instructions-e-book/` },
+    ],
+  },
+  {
+    title: 'Faith for the Next Level',
+    author: 'Apostle Segun Obadje',
+    blurb: 'What faith is, how it grows and how to use it.',
+    coverImage: '/images/books/faith-for-the-next-level.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}faith-for-the-next-level/` },
+      { label: 'E-book', url: `${SHOP}faith-for-the-next-level-e-book/` },
+    ],
+  },
+  {
+    title: 'The ABC of Faith',
+    author: 'Apostle Segun Obadje',
+    blurb: 'Faith made simple, for any believer at any stage.',
+    coverImage: '/images/books/the-abc-of-faith.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}abc-of-faith/` },
+      { label: 'E-book', url: `${SHOP}abc-of-faith-faith-simplified-e-book/` },
+    ],
+  },
+  {
+    title: 'The Miracle Prayer',
+    author: 'Apostle Segun Obadje',
+    blurb: 'A New Testament prayer that changes the one who prays it.',
+    coverImage: '/images/books/the-miracle-prayer.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}miracle-prayer/` },
+      { label: 'E-book', url: `${SHOP}miracle-prayer-e-book/` },
+    ],
+  },
+  {
+    title: '360 Degrees',
+    author: 'Apostle Segun Obadje',
+    blurb: 'Word-based confessions to speak over every part of your life.',
+    coverImage: '/images/books/360-degrees.webp',
+    formats: [
+      { label: 'Free e-book', url: `${SHOP}360-degrees-e-book/` },
+    ],
   },
   {
     title: 'Pure Milk',
     author: 'Pastor Funke Obadje',
-    blurb: 'Foundational nourishment for new believers — growing strong on the sincere milk of the Word.',
+    blurb: 'A good foundation in the truths of Christianity for the new believer.',
+    coverImage: '/images/books/pure-milk.webp',
+    formats: [
+      { label: 'Paperback', url: `${SHOP}pure-milk/` },
+      { label: 'E-book', url: `${SHOP}pure-milk-e-b/` },
+    ],
   },
   {
     title: 'Pregnancy Companion',
     author: 'Pastor Funke Obadje',
-    blurb: 'Faith, scripture and practical wisdom for the journey of expecting God’s gift of a child.',
-  },
-  {
-    title: 'The Leverage Daily Devotional',
-    author: 'Apostle Segun Obadje',
-    blurb: 'Over 650,000 copies distributed free across Nigeria and the nations. Start your day in the Word.',
+    blurb: 'Written for young mothers with questions about pregnancy.',
+    coverImage: '/images/books/pregnancy-companion.webp',
+    formats: [
+      { label: 'Hardcover', url: `${SHOP}pregnancy-companion/` },
+      { label: 'E-book', url: `${SHOP}pregnancy-companion-e-book/` },
+    ],
   },
 ]
 
@@ -196,12 +422,20 @@ export interface Download {
 }
 
 export const DOWNLOADS: Download[] = [
-  // { title: 'New Creation Realities — Study Notes', description: 'Companion notes for the series.', fileUrl: '/downloads/new-creation-study-notes.pdf' },
+  // { title: 'New Creation Realities, Study Notes', description: 'Companion notes for the series.', fileUrl: '/downloads/new-creation-study-notes.pdf' },
 ]
 
 /* ---------- Events & itinerary ----------
-   These are PLACEHOLDER cards, clearly marked on the page. Replace with the
-   real itinerary. Dates use ISO format for correct sorting. */
+   Add a confirmed meeting here and it shows on the Home and Events pages.
+   A meeting drops off by itself once its date has passed. Example:
+   {
+     title: 'Faith Seminar & Healing School',
+     dateLabel: '14 to 16 March 2027',
+     isoDate: '2027-03-16', // the LAST day, year-month-day
+     city: 'Lagos, Nigeria',
+     venue: 'Name of venue',
+     host: 'SOTM',
+   }, */
 
 export interface MinistryEvent {
   title: string
@@ -210,38 +444,14 @@ export interface MinistryEvent {
   city: string
   venue: string
   host: string
-  placeholder?: boolean
 }
 
-export const EVENTS: MinistryEvent[] = [
-  {
-    title: 'Sons, Daughters & Partners Conference (SDPC)',
-    dateLabel: 'Date to be announced',
-    isoDate: '2026-09-01',
-    city: 'Lagos, Nigeria',
-    venue: 'Venue to be announced',
-    host: 'SOTM',
-    placeholder: true,
-  },
-  {
-    title: 'Faith Seminar & Healing School',
-    dateLabel: 'Date to be announced',
-    isoDate: '2026-10-01',
-    city: 'City to be announced',
-    venue: 'Venue to be announced',
-    host: 'Host church',
-    placeholder: true,
-  },
-  {
-    title: 'All Ladies Word & Worship Conference (ALWWC)',
-    dateLabel: 'Date to be announced',
-    isoDate: '2026-11-01',
-    city: 'City to be announced',
-    venue: 'Venue to be announced',
-    host: 'SOTM',
-    placeholder: true,
-  },
-]
+export const EVENTS: MinistryEvent[] = []
+
+export function upcomingEvents(now: Date = new Date()): MinistryEvent[] {
+  const today = now.toISOString().slice(0, 10)
+  return EVENTS.filter((e) => e.isoDate >= today).sort((a, b) => a.isoDate.localeCompare(b.isoDate))
+}
 
 /* ---------- Ministry platforms ---------- */
 
@@ -257,13 +467,14 @@ export const PLATFORMS: Platform[] = [
     name: 'Sons, Daughters & Partners Conference (SDPC)',
     category: 'Conferences & Events',
     description:
-      'The annual family gathering of the ministry — sons, daughters and partners of SOTM from across the nations, sitting under the Word with impartation and fellowship.',
+      'The annual family gathering of sons, daughters and partners of SOTM from across the nations, sitting under the Word with impartation and fellowship.',
   },
   {
     name: 'Dynamics of the Spirit School of Ministry (DOSSOM)',
     category: 'Conferences & Events',
     description:
       'An intensive gathering on the person, gifts and operations of the Holy Spirit for believers and ministers hungry for the deep things of God.',
+    links: [{ label: 'Watch DOSSOM 2026', url: 'https://www.youtube.com/playlist?list=PLBuQk8x8vbUc' }],
   },
   {
     name: 'All Ladies Word & Worship Conference (ALWWC)',
@@ -281,13 +492,13 @@ export const PLATFORMS: Platform[] = [
     name: 'School of Ministry (SOM)',
     category: 'Schools & Mentoring',
     description:
-      'A six-week, new-creation-based Bible training institute preparing believers for their God-given assignments. Through the ministry of God’s Word and the impartation of the Holy Spirit, participants gain a clear-cut understanding of ministry and the knowledge required to locate and occupy their rightful place in the Body of Christ — whether called to the five-fold ministry or to excel in their God-ordained field.',
+      'A six-week, new-creation-based Bible training institute preparing believers for their God-given assignments. Through the ministry of God’s Word and the impartation of the Holy Spirit, participants gain a clear-cut understanding of ministry and the knowledge required to locate and occupy their rightful place in the Body of Christ, whether called to the five-fold ministry or to excel in their God-ordained field.',
   },
   {
     name: 'School of Global Missions',
     category: 'Schools & Mentoring',
     description:
-      'A Spirit-filled training institution equipping men and women for effective ministry and global impact — theology, pneumatology, church planting, prayer, administration, discipleship, leadership and cross-cultural studies — raising kingdom ambassadors who are sound in doctrine, fervent in spirit and ready to disciple nations for Christ.',
+      'A Spirit-filled training institution equipping men and women for effective ministry and global impact through theology, pneumatology, church planting, prayer, administration, discipleship, leadership and cross-cultural studies, raising kingdom ambassadors who are sound in doctrine, fervent in spirit and ready to disciple nations for Christ.',
   },
   {
     name: 'BASE 314',
@@ -298,7 +509,7 @@ export const PLATFORMS: Platform[] = [
     name: 'Special Mentoring School for Men (SMSM)',
     category: 'Schools & Mentoring',
     description:
-      'Born of a mandate Apostle Segun Obadje received from the Lord in 2019 — teaching and grooming men from all walks of life toward maturity, purpose fulfilment and godly leadership, through in-depth teaching, study, prayer and impartation.',
+      'Born of a mandate Apostle Segun Obadje received from the Lord in 2019, teaching and grooming men from all walks of life toward maturity, purpose fulfilment and godly leadership, through in-depth teaching, study, prayer and impartation.',
   },
   {
     name: 'Segun & Funke Obadje Mentoring School (SAFOMS)',
@@ -310,47 +521,49 @@ export const PLATFORMS: Platform[] = [
     name: 'Mentoring Women for Pastoring',
     category: 'Schools & Mentoring',
     description:
-      'Led by Pastor Funke Obadje — mentorship, teaching and impartation for pastors’ wives, female church founders and women called into ministry, establishing them to fulfil their pastoral assignments with grace, boldness and excellence.',
+      'Led by Pastor Funke Obadje, mentorship, teaching and impartation for pastors’ wives, female church founders and women called into ministry, establishing them to fulfil their pastoral assignments with grace, boldness and excellence.',
   },
   {
     name: 'REFINED',
     category: 'Schools & Mentoring',
     description:
-      'An intensive three-month online mentoring platform for women in ministry, facilitated by Pastor Funke Obadje — teachings, group discussions, seminars and impartations covering ministry, marriage, intercession, parenting and work-life balance.',
+      'An intensive three-month online mentoring platform for women in ministry, facilitated by Pastor Funke Obadje, with teachings, group discussions, seminars and impartations covering ministry, marriage, intercession, parenting and work-life balance.',
   },
   {
     name: 'Online Healing School',
     category: 'Online Programs',
     description:
-      'The finished work of Christ concerning healing, expounded — Jesus procured healing for all mankind through His death and resurrection. As the word of healing goes out, the Lord confirms it with signs, wonders and miraculous healings, to the glory of God.',
+      'The finished work of Christ concerning healing, expounded. Jesus procured healing for all mankind through His death and resurrection. As the word of healing goes out, the Lord confirms it with signs, wonders and miraculous healings, to the glory of God.',
   },
   {
     name: 'Online Mega Crusade',
     category: 'Online Programs',
     description:
-      'A spiritually charged virtual gathering of miracles, healing, signs and wonders — featuring collaborative live ministrations with renowned ministers such as Bishop Francis Wale Oke.',
+      'A spiritually charged virtual gathering of miracles, healing, signs and wonders, featuring collaborative live ministrations with renowned ministers such as Bishop Francis Wale Oke.',
+    links: [{ label: 'Watch on YouTube', url: 'https://www.youtube.com/playlist?list=PLAbiJDbINw7y2AfcFDJwIJoDdqdJVjKl7' }],
   },
   {
     name: 'Morning Dew',
     category: 'Online Programs',
     description:
-      '“Rain is seasonal, but the dew of the morning is constant.” A daily online prayer altar with Apostle Segun Obadje that has blessed thousands for over six years, with a global family across Europe, North America, Africa, Asia and beyond.',
+      '“Rain is seasonal, but the dew of the morning is constant.” An online prayer altar every weekday morning with Apostle Segun Obadje that has blessed thousands for over six years, with a global family across Europe, North America, Africa, Asia and beyond.',
     links: [
-      ...(LINKS.morningDewMixlr ? [{ label: 'Join on Mixlr', url: LINKS.morningDewMixlr }] : []),
-      ...(LINKS.morningDewYouTube ? [{ label: 'Watch on YouTube', url: LINKS.morningDewYouTube }] : []),
+      { label: 'Listen on Mixlr', url: LINKS.morningDewMixlr },
+      { label: 'Watch on YouTube', url: LINKS.morningDewYouTube },
     ],
   },
   {
     name: '3-Minute Charge with ASO',
     category: 'Online Programs',
     description:
-      'Brief devotional audio messages by Apostle Segun Obadje — spiritual teaching and prayer to charge believers daily in faith and the Word.',
+      'Brief devotional audio messages by Apostle Segun Obadje, spiritual teaching and prayer to charge believers daily in faith and the Word.',
   },
   {
     name: 'Sphere of Grace',
     category: 'Online Programs',
     description:
       'A daily video broadcast by Apostle Segun Obadje offering teaching, insight and daily spiritual upliftment, available on the official ministry YouTube channel.',
+    links: [{ label: 'Watch on YouTube', url: LINKS.youtube }],
   },
   {
     name: 'Shout the Word Loud',
@@ -361,7 +574,8 @@ export const PLATFORMS: Platform[] = [
     name: 'Bible Truths on Air (BTOA)',
     category: 'Online Programs',
     description:
-      'A podcast by Apostle Segun Obadje on the power of faith, the doctrine of Christ, the anointing of God and the governing principles of the man in Christ — available on Spotify and other platforms.',
+      'A podcast by Apostle Segun Obadje on the power of faith, the doctrine of Christ, the anointing of God and the governing principles of the man in Christ, available on Spotify and other platforms.',
+    links: [{ label: 'Listen on Spotify', url: LINKS.spotify }, { label: 'Apple Podcasts', url: LINKS.applePodcasts }],
   },
   {
     name: 'Apostolic & Prophetic Visits',
@@ -379,15 +593,6 @@ export const PLATFORMS: Platform[] = [
     name: 'Charity Outreaches',
     category: 'Outreach',
     description:
-      'Practical demonstrations of God’s love — reaching communities with care, supplies and the good news of Jesus Christ.',
+      'Practical demonstrations of God’s love, reaching communities with care, supplies and the good news of Jesus Christ.',
   },
-]
-
-/* ---------- Impact figures (About page) ---------- */
-
-export const IMPACT = [
-  { figure: '25+', label: 'years of active ministry' },
-  { figure: '20+', label: 'churches established across five nations' },
-  { figure: '650,000+', label: 'free copies of The Leverage devotional distributed' },
-  { figure: '6+', label: 'years of Morning Dew, daily and unbroken' },
 ]

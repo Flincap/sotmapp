@@ -9,7 +9,9 @@ export default {
           soft: '#221A38',
           mute: '#4A415F',
         },
-        parchment: '#F7F4EE',
+        // Cool studio white, matched to the backdrop of the ministry portraits
+        parchment: '#F1F4F7',
+        steel: '#C3CED6',
         gold: {
           DEFAULT: '#C99938',
           bright: '#E4B14A',

@@ -1,112 +1,100 @@
 import Seo from '../components/Seo'
-import Eyebrow from '../components/Eyebrow'
-import Reveal from '../components/Reveal'
+import BookCover from '../components/BookCover'
 import PageHeader from '../components/PageHeader'
-import Placeholder from '../components/Placeholder'
 import { BOOKS, DOWNLOADS, LINKS } from '../data'
+
+const external = { target: '_blank', rel: 'noopener noreferrer' }
 
 export default function Books() {
   return (
     <>
       <Seo
-        title="Books & Resources"
-        description="Books and devotionals by Apostle Segun Obadje and Pastor Funke Obadje — The Power of the Blessing, ZOE, The Leverage devotional and more."
+        title="Books"
+        description="Books by Apostle Segun Obadje and Pastor Funke Obadje in paperback, hardcover and e-book, including The Power of the Blessing, ZOE and Realities of the New Man in Christ."
       />
 
       <PageHeader
-        eyebrow="Books & resources"
-        title="Take the teaching home."
-        lede="Life-transforming books and devotionals, in print and e-book — plus free study notes to dig deeper."
+        title="Books"
+        lede="Choose a book and a format to buy from the SOTM bookstore."
+        photo={{ name: 'writing-smiling', alt: 'Apostle Segun Obadje writing at his desk', position: 'object-[50%_65%]' }}
       />
 
       <section className="bg-parchment">
-        <div className="container-site py-16">
-          <ul className="grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-3 lg:grid-cols-4">
-            {BOOKS.map((book, i) => (
-              <Reveal as="li" key={book.title} delay={(i % 4 > 2 ? 2 : i % 4) as 0 | 1 | 2} className="flex flex-col">
-                {book.coverImage ? (
-                  <img
-                    src={book.coverImage}
-                    alt={`Cover of ${book.title}`}
-                    loading="lazy"
-                    className="aspect-[3/4] w-full rounded-sm object-cover"
-                  />
-                ) : (
-                  <Placeholder label="Cover" className="aspect-[3/4] w-full rounded-sm" />
-                )}
-                <h2 className="mt-4 text-lg font-bold leading-snug">{book.title}</h2>
-                <p className="mt-1 text-sm text-ink-mute">{book.author}</p>
-                <p className="mt-2 flex-1 text-sm text-ink/75">{book.blurb}</p>
-                <a
-                  href={book.link ?? LINKS.bookstore}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-outline mt-4 !px-4 !py-2 text-xs"
-                >
-                  Get it
+        <div className="container-site py-16 lg:py-20">
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-14 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-10">
+            {BOOKS.map((book) => (
+              <li key={book.title} className="flex flex-col">
+                <a href={book.formats[0].url} {...external} aria-label={`Buy ${book.title}`}>
+                  <BookCover book={book} className="h-60 sm:h-80" />
                 </a>
-              </Reveal>
+                <h2 className="mt-5 text-lg font-bold leading-snug sm:text-xl">{book.title}</h2>
+                <p className="mt-1 text-ink-mute">{book.author}</p>
+                <p className="mt-2 text-ink/80">{book.blurb}</p>
+                <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-4">
+                  {book.formats.map((format) => (
+                    <a
+                      key={format.url}
+                      href={format.url}
+                      {...external}
+                      aria-label={`Buy ${book.title}, ${format.label}`}
+                      className="py-1 font-display font-semibold text-plum underline underline-offset-4 hover:text-plum-deep"
+                    >
+                      {format.label}
+                    </a>
+                  ))}
+                </div>
+              </li>
             ))}
           </ul>
         </div>
       </section>
 
-      {/* Leverage devotional */}
-      <section className="bg-plum-deep text-parchment">
-        <div className="container-site flex flex-col items-start justify-between gap-8 py-16 md:flex-row md:items-center">
-          <Reveal>
-            <Eyebrow dark>Daily devotional</Eyebrow>
-            <h2 className="mt-4 max-w-xl text-3xl font-extrabold">Receive The Leverage every day, free.</h2>
-            <p className="mt-4 max-w-xl text-lg text-parchment/80">
-              Over 650,000 copies distributed free of charge across Nigeria and the nations. Get it delivered daily on
-              WhatsApp or Telegram.
+      <section className="bg-ink text-parchment">
+        <div className="container-site flex flex-col items-start gap-8 py-16 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 className="text-3xl font-extrabold">Other ways to buy</h2>
+            <p className="mt-3 max-w-xl text-lg text-parchment/80">
+              Outside Nigeria, order on Amazon. For e-books you can also use Selar, and for paperbacks you can chat with
+              the bookstore on WhatsApp.
             </p>
-          </Reveal>
-          <Reveal delay={1} className="flex shrink-0 flex-wrap gap-4">
-            <a href={LINKS.leverageWhatsApp} target="_blank" rel="noopener noreferrer" className="btn-gold">
-              Get it on WhatsApp
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <a href={LINKS.bookstore} {...external} className="btn-gold">
+              Visit the bookstore
             </a>
-            <a href={LINKS.leverageTelegram} target="_blank" rel="noopener noreferrer" className="btn-outline-light">
-              Get it on Telegram
+            <a href={LINKS.booksAmazon} {...external} className="btn-outline-light">
+              Amazon
             </a>
-          </Reveal>
+            <a href={LINKS.booksSelar} {...external} className="btn-outline-light">
+              Selar
+            </a>
+            <a href={LINKS.booksWhatsApp} {...external} className="btn-outline-light">
+              WhatsApp
+            </a>
+          </div>
         </div>
       </section>
 
-      {/* Free downloads */}
-      <section className="bg-white">
-        <div className="container-site py-16">
-          <Reveal>
-            <Eyebrow>Free downloads</Eyebrow>
-            <h2 className="mt-4 text-3xl font-extrabold">Study notes</h2>
-          </Reveal>
-          {DOWNLOADS.length === 0 ? (
-            <Reveal delay={1} className="card mt-8 max-w-2xl p-8">
-              <p className="text-lg text-ink/80">
-                Free study notes are being prepared and will appear here soon. In the meantime, explore the{' '}
-                <a href={LINKS.bookstore} target="_blank" rel="noopener noreferrer" className="font-bold text-plum underline">
-                  SOTM bookstore
-                </a>
-                .
-              </p>
-            </Reveal>
-          ) : (
+      {DOWNLOADS.length > 0 && (
+        <section className="bg-white">
+          <div className="container-site py-16">
+            <h2 className="text-3xl font-extrabold">Free study notes</h2>
             <ul className="mt-8 grid gap-6 md:grid-cols-2">
-              {DOWNLOADS.map((d, i) => (
-                <Reveal as="li" key={d.title} delay={(i % 2) as 0 | 1} className="card flex items-start justify-between gap-6 p-7">
+              {DOWNLOADS.map((d) => (
+                <li key={d.title} className="card flex items-start justify-between gap-6 p-7">
                   <div>
                     <h3 className="text-xl font-bold">{d.title}</h3>
                     <p className="mt-2 text-ink/75">{d.description}</p>
                   </div>
-                  <a href={d.fileUrl} download className="btn-ink shrink-0 !px-4 !py-2 text-xs">
+                  <a href={d.fileUrl} download className="btn-ink shrink-0 !px-4 !py-2">
                     Download
                   </a>
-                </Reveal>
+                </li>
               ))}
             </ul>
-          )}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
     </>
   )
 }
