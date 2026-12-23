@@ -1,6 +1,7 @@
 import {
   S3Client,
   PutObjectCommand,
+  GetObjectCommand,
   DeleteObjectCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -75,6 +76,29 @@ export function r2KeyFromUrl(url: string | null | undefined): string | null {
   const base = process.env.R2_PUBLIC_URL;
   if (!url || !base || !url.startsWith(`${base}/`)) return null;
   return url.slice(base.length + 1) || null;
+}
+
+/** Signed downloads last a day, so a paused download can still resume. */
+const DOWNLOAD_URL_TTL = 24 * 60 * 60;
+
+/**
+ * A link that saves the file as `<name>.<ext>`. Browsers play audio from the
+ * public URL instead of saving it, because the site is on another domain.
+ */
+export function createDownloadUrl(key: string, name: string): Promise<string> {
+  const filename = encodeURIComponent(name.trim() + safeExt(key)).replace(
+    /['()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return getSignedUrl(
+    r2Client,
+    new GetObjectCommand({
+      Bucket: process.env.R2_BUCKET_NAME,
+      Key: key,
+      ResponseContentDisposition: `attachment; filename*=UTF-8''${filename}`,
+    }),
+    { expiresIn: DOWNLOAD_URL_TTL },
+  );
 }
 
 export async function deleteFromR2(key: string): Promise<void> {

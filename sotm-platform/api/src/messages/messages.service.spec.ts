@@ -13,6 +13,12 @@ jest.mock("../r2.provider", () => ({
   deleteFromR2: jest.fn(),
 }));
 
+// Returns the unsigned request, so tests need no R2 credentials.
+jest.mock("@aws-sdk/s3-request-presigner", () => ({
+  getSignedUrl: (_client: unknown, command: { input: object }) =>
+    Promise.resolve(JSON.stringify(command.input)),
+}));
+
 const PUBLIC = "https://files.example.org";
 const AUDIO = `${PUBLIC}/audio/a1.mp3`;
 const IMAGE = `${PUBLIC}/messages/i1.jpg`;
@@ -97,6 +103,38 @@ describe("MessagesService", () => {
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining("audio/a1.mp3"),
       expect.any(String),
+    );
+  });
+
+  it("downloads our own files under the message title", async () => {
+    prisma.message.findUnique.mockResolvedValue(
+      storedMessage({ title: 'Faith (Part 1): "Ìgbàgbọ́"/Hope' }),
+    );
+    const request = JSON.parse(await service.getDownloadUrl("m1")) as {
+      Key: string;
+      ResponseContentDisposition: string;
+    };
+    expect(request.Key).toBe("audio/a1.mp3");
+    const [type, name] = request.ResponseContentDisposition.split(
+      "; filename*=UTF-8''",
+    );
+    expect(type).toBe("attachment");
+    expect(name).toMatch(/^[\w%.!~-]+$/);
+    expect(decodeURIComponent(name)).toBe('Faith (Part 1): "Ìgbàgbọ́"/Hope.mp3');
+  });
+
+  it("passes through download links we don't host", async () => {
+    const url = "https://example.org/x.mp3";
+    prisma.message.findUnique.mockResolvedValue(
+      storedMessage({ title: "T", downloadUrl: url }),
+    );
+    await expect(service.getDownloadUrl("m1")).resolves.toBe(url);
+  });
+
+  it("download of an unknown message is a 404", async () => {
+    prisma.message.findUnique.mockResolvedValue(null);
+    await expect(service.getDownloadUrl("nope")).rejects.toThrow(
+      "Message not found!",
     );
   });
 });

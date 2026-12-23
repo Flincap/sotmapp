@@ -1,0 +1,66 @@
+name: Deploy to church server
+
+# Deploys the API, admin and website. The apps run on Vercel for now, so this
+# only runs when started by hand. Once the server is ready, deploy on every
+# merge by replacing `workflow_dispatch:` with:
+#   push:
+#     branches: [main]
+#     paths:
+#       - "sotm-platform/**"
+# Server setup: see "Deploying to the church server" in sotm-platform/README.md.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+# Never run two deploys in the same folder at once.
+concurrency:
+  group: deploy-church-server
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH deploy
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          command_timeout: 20m
+          script: |
+            # Stop at the first failure, so a failed build or migration never
+            # restarts the apps.
+            set -e
+            APP_DIR="${{ secrets.SSH_APP_DIR }}"
+            API_URL="${{ vars.API_URL }}"
+            : "${APP_DIR:?Set the SSH_APP_DIR secret}"
+            : "${API_URL:?Set the API_URL variable}"
+
+            cd "$APP_DIR"
+            git pull --ff-only origin main
+
+            # Build everything before changing anything that is live.
+            cd "$APP_DIR/sotm-platform/api"
+            npm ci --include=dev
+            npm run build
+            cd "$APP_DIR/sotm-platform/admin"
+            npm ci --include=dev
+            NEXT_PUBLIC_API_URL="$API_URL" npm run build
+            cd "$APP_DIR/sotm-platform/website"
+            npm ci --include=dev
+            VITE_API_URL="$API_URL" npm run build
+
+            cd "$APP_DIR/sotm-platform/api"
+            npx prisma migrate deploy
+            cd "$APP_DIR/sotm-platform"
+            pm2 startOrRestart ecosystem.config.js --update-env
+            pm2 save
+
+            # Nginx serves website/live, so a failed build never empties the site.
+            cd "$APP_DIR/sotm-platform/website"
+            rm -rf live.new live.old
+            cp -R dist live.new
+            if [ -d live ]; then mv live live.old; fi
+            mv live.new live
+            rm -rf live.old

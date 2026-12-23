@@ -174,14 +174,19 @@ export function toDirectDownloadUrl(rawUrl: string): string {
 
 /** Starts the download for a message. Personal OneDrive links open the
     OneDrive page in a new tab (its Download button works for everyone);
-    every other host downloads directly. */
-export function downloadMessage(message: Pick<ApiMessage, 'downloadUrl' | 'title'>): void {
+    SharePoint and Cloudinary links download directly, and the API handles the
+    rest, so our own audio files are saved instead of played. */
+export function downloadMessage(message: Pick<ApiMessage, 'id' | 'downloadUrl' | 'title'>): void {
   if (!message.downloadUrl) return
   if (isPersonalOneDrive(message.downloadUrl)) {
     window.open(message.downloadUrl, '_blank', 'noopener')
     return
   }
-  const href = toDirectDownloadUrl(message.downloadUrl)
+  const direct = toDirectDownloadUrl(message.downloadUrl)
+  const href =
+    direct === message.downloadUrl
+      ? `${API_URL}/messages/${encodeURIComponent(message.id)}/download`
+      : direct
   const a = document.createElement('a')
   a.href = href
   a.download = message.title || 'sotm-message'
