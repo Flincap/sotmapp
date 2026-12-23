@@ -126,7 +126,7 @@ export const FALLBACK_SPEAKERS = [
    IMPORTANT (2024+): Microsoft disabled anonymous direct-download conversion
    for personal OneDrive share links (1drv.ms / onedrive.live.com). There is
    no reliable client-side workaround, so for those links we open the share
-   page in a new tab — OneDrive shows its own Download button there.
+   page in a new tab, OneDrive shows its own Download button there.
    OneDrive for Business / SharePoint links still support true one-click
    downloads via the download=1 flag, as do Cloudinary and any plain file
    URLs. */
@@ -157,7 +157,7 @@ export function toDirectDownloadUrl(rawUrl: string): string {
 
   const host = url.hostname.toLowerCase()
 
-  // SharePoint / OneDrive for Business — still supports direct download
+  // SharePoint / OneDrive for Business, still supports direct download
   if (host.endsWith('.sharepoint.com')) {
     url.searchParams.set('download', '1')
     return url.toString()
@@ -204,7 +204,7 @@ export function toDisplayImageUrl(rawUrl?: string): string | undefined {
       return toDirectDownloadUrl(rawUrl)
     }
   } catch {
-    /* not a URL — return as-is */
+    /* not a URL, return as-is */
   }
   return rawUrl
 }
