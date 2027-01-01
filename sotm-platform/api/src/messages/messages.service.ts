@@ -256,9 +256,16 @@ export class MessagesService {
   ) {
     const where = this.buildWhere(filters);
     const skip = (pagination.page - 1) * pagination.limit;
-    const orderBy: Prisma.MessageOrderByWithRelationInput = sortOptions
-      ? { [sortOptions.field]: sortOptions.order }
-      : { createdAt: "desc" };
+    const { field, order } = sortOptions ?? {
+      field: "createdAt",
+      order: "desc" as const,
+    };
+    // Many messages share a date. Without a second sort the database may put
+    // them in a different order for each page, so some are skipped or repeated.
+    const orderBy: Prisma.MessageOrderByWithRelationInput[] = [
+      { [field]: order },
+      { id: order },
+    ];
 
     const [messages, totalMessages] = await Promise.all([
       this.prisma.message.findMany({

@@ -77,6 +77,84 @@ export async function fetchMessages(
   return getJson<MessagesPage>(`/messages?${params.toString()}`, signal)
 }
 
+/* ---------- What SOTM shows ----------
+   The library is shared with the GLT Church website, which shows every message.
+   SOTM shows only these: our two pastors, and everything from DOSSOM. */
+
+export const HOST_NAMES = ['Apostle Segun Obadje', 'Pastor Funke Obadje']
+export const DOSSOM = 'DOSSOM'
+
+const SOTM_SOURCES: MessageFilters[] = [
+  ...HOST_NAMES.map((speaker) => ({ speaker })),
+  { specialMeetingName: DOSSOM },
+]
+
+export const isSotmMessage = (m: ApiMessage): boolean =>
+  HOST_NAMES.includes(m.speaker) || Boolean(m.specialMeetingName?.includes(DOSSOM))
+
+interface Source {
+  filters: MessageFilters
+  page: number
+  totalPages: number
+  waiting: ApiMessage[]
+}
+
+/** Reads the SOTM messages newest first. The library can only be asked for one
+    minister or one meeting at a time, so this asks for each and joins the
+    answers by date, leaving out repeats. */
+export class SotmFeed {
+  private sources: Source[]
+  private seen = new Set<string>()
+
+  constructor(filters: MessageFilters = {}) {
+    const chosen = filters.speaker || filters.specialMeetingName ? [{}] : SOTM_SOURCES
+    this.sources = chosen.map((s) => ({ filters: { ...filters, ...s }, page: 0, totalPages: 1, waiting: [] }))
+  }
+
+  private async refill(signal?: AbortSignal): Promise<void> {
+    await Promise.all(
+      this.sources
+        .filter((s) => !s.waiting.length && s.page < s.totalPages)
+        .map(async (s) => {
+          const res = await fetchMessages(s.page + 1, s.filters, undefined, signal)
+          s.page += 1
+          s.totalPages = res.totalPages
+          s.waiting = res.data.filter((m) => !this.seen.has(m.id))
+        }),
+    )
+  }
+
+  get done(): boolean {
+    return this.sources.every((s) => s.page >= s.totalPages && !s.waiting.some((m) => !this.seen.has(m.id)))
+  }
+
+  /** The next messages, newest first. Fewer than asked for means the end. */
+  async next(count = 20, signal?: AbortSignal): Promise<ApiMessage[]> {
+    const out: ApiMessage[] = []
+    while (out.length < count) {
+      // Every source must have its next message ready before dates are compared.
+      while (this.sources.some((s) => !s.waiting.length && s.page < s.totalPages)) await this.refill(signal)
+      const ready = this.sources.filter((s) => s.waiting.length)
+      if (!ready.length) break
+      const newest = ready.reduce((a, b) => (b.waiting[0].date > a.waiting[0].date ? b : a))
+      const message = newest.waiting.shift()!
+      if (this.seen.has(message.id)) continue
+      this.seen.add(message.id)
+      out.push(message)
+    }
+    return out
+  }
+
+  /** A page taken at random from everything this feed covers. */
+  async randomPage(): Promise<ApiMessage[]> {
+    const pages = this.sources.flatMap((s) =>
+      s.page ? Array.from({ length: s.totalPages }, (_, i) => ({ filters: s.filters, page: i + 1 })) : [],
+    )
+    const pick = pages[Math.floor(Math.random() * pages.length)]
+    return pick ? (await fetchMessages(pick.page, pick.filters)).data : []
+  }
+}
+
 export async function fetchFeatured(signal?: AbortSignal): Promise<ApiMessage[]> {
   return getJson<ApiMessage[]>('/messages/featured', signal)
 }
@@ -228,6 +306,8 @@ export function toDisplayImageUrl(rawUrl?: string): string | undefined {
 /* ---------- Formatters ---------- */
 
 export function formatDate(iso: string): string {
+  // The library files messages with no known date under 1 January 2000.
+  if (isPendingYear(iso)) return ''
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -240,6 +320,10 @@ export function formatDuration(minutes?: number): string {
   if (h === 0) return `${m} min`
   return m === 0 ? `${h} hr` : `${h} hr ${m} min`
 }
+
+/** Messages whose year is not known yet are filed under this year. */
+export const PENDING_YEAR = '2000'
+const isPendingYear = (iso: string) => iso.startsWith(PENDING_YEAR)
 
 /** Year options for the filter: first ministry upload year through now. */
 export function yearOptions(from = 2007): string[] {

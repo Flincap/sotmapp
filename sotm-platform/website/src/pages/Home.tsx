@@ -11,7 +11,7 @@ import Seo from '../components/Seo'
 import Stage from '../components/Stage'
 import Stretch from '../components/Stretch'
 import TeachingSeriesList from '../components/TeachingSeriesList'
-import { fetchFeatured, fetchMessages, formatDate, type ApiMessage } from '../lib/api'
+import { SotmFeed, fetchFeatured, formatDate, isSotmMessage, type ApiMessage } from '../lib/api'
 import { BOOKS, SITE_DESCRIPTION, VISION, VISION_REF, upcomingEvents } from '../data'
 
 const PARTNER = ['Partner', 'with us']
@@ -22,20 +22,18 @@ export default function Home() {
   // Featured messages first, then the newest. If the library is offline the
   // moving titles stay hidden.
   const [latest, setLatest] = useState<ApiMessage[]>([])
-  const [total, setTotal] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
     void Promise.allSettled([
       fetchFeatured(controller.signal),
-      fetchMessages(1, {}, { field: 'date', order: 'desc' }, controller.signal),
-    ]).then(([featured, page]) => {
+      new SotmFeed().next(12, controller.signal),
+    ]).then(([featured, newest]) => {
       if (controller.signal.aborted) return
       const all = [
-        ...(featured.status === 'fulfilled' ? featured.value : []),
-        ...(page.status === 'fulfilled' ? page.value.data : []),
+        ...(featured.status === 'fulfilled' ? featured.value.filter(isSotmMessage) : []),
+        ...(newest.status === 'fulfilled' ? newest.value : []),
       ]
       setLatest(all.filter((m, i) => all.findIndex((x) => x.id === m.id) === i).slice(0, 12))
-      if (page.status === 'fulfilled') setTotal(page.value.totalMessages)
     })
     return () => controller.abort()
   }, [])
@@ -72,7 +70,7 @@ export default function Home() {
             <Marked text="Hear the *Word*" />
           </h2>
           <Link to="/messages" className="btn-navy">
-            {total > 0 ? `Hear all ${total.toLocaleString('en-GB')}` : 'Hear them all'}
+            Hear them all
           </Link>
         </div>
         {rows.length > 0 && (

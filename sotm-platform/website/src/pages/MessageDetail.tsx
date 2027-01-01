@@ -9,7 +9,7 @@ import {
   audioUrl,
   downloadMessage,
   fetchMessage,
-  fetchMessages,
+  SotmFeed,
   formatDate,
   formatDuration,
   toDisplayImageUrl,
@@ -63,8 +63,9 @@ export default function MessageDetail() {
   // A few more messages to keep listening to.
   useEffect(() => {
     const controller = new AbortController()
-    fetchMessages(1, {}, { field: 'date', order: 'desc' }, controller.signal)
-      .then((res) => setRelated(res.data.filter((m) => m.id !== id).slice(0, 4)))
+    new SotmFeed()
+      .next(5, controller.signal)
+      .then((list) => setRelated(list.filter((m) => m.id !== id).slice(0, 4)))
       .catch(() => undefined)
     return () => controller.abort()
   }, [id])
